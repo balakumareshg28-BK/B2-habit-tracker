@@ -1,0 +1,1239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+<meta name="theme-color" content="#080810"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-title" content="B² Tracker"/>
+<link rel="manifest" href="./manifest.json"/>
+<link rel="apple-touch-icon" href="./icons/icon-192.png"/>
+<title>B² — HABIT TRACKER</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+/* ═══ DESIGN TOKENS ══════════════════════════════════════════ */
+:root{
+  --bg:#080810;
+  --sf:rgba(255,255,255,.07);--sf2:rgba(255,255,255,.04);
+  --bd:rgba(255,255,255,.1);--bd2:rgba(255,255,255,.18);
+  --ac:#c8ff00;--ac2:#ff6b35;--ac3:#00d4ff;--ac4:#b47cff;
+  --tx:#f2f2f7;--mu:rgba(255,255,255,.48);--mu2:rgba(255,255,255,.2);
+  /* liquid glass */
+  --gb:rgba(255,255,255,.08);--gbd:rgba(255,255,255,.14);
+  --gsh:0 8px 32px rgba(0,0,0,.38),inset 0 1.5px 0 rgba(255,255,255,.18),inset 0 -1px 0 rgba(0,0,0,.1);
+  --gblur:blur(28px) saturate(190%) brightness(108%);
+  /* springs */
+  --sp:cubic-bezier(.34,1.56,.64,1);
+  --sp2:cubic-bezier(.25,.46,.45,.94);
+  /* layout */
+  --r:16px;--r2:12px;--r3:22px;
+}
+[data-theme=light]{
+  --bg:#eff3f9;
+  --sf:rgba(255,255,255,.6);--sf2:rgba(255,255,255,.4);
+  --bd:rgba(0,0,0,.09);--bd2:rgba(0,0,0,.16);
+  --tx:#0c0c14;--mu:#55556a;--mu2:rgba(0,0,0,.22);
+  --gb:rgba(255,255,255,.58);--gbd:rgba(255,255,255,.8);
+  --gsh:0 8px 32px rgba(0,0,0,.1),inset 0 1.5px 0 rgba(255,255,255,.95);
+  --gblur:blur(28px) saturate(180%);
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html{scroll-behavior:smooth;}
+body{
+  font-family:'DM Sans',sans-serif;color:var(--tx);min-height:100vh;overflow-x:hidden;
+  background:var(--bg);
+  background-image:
+    radial-gradient(ellipse 80% 55% at 15% 0%,rgba(180,124,255,.18) 0%,transparent 60%),
+    radial-gradient(ellipse 70% 60% at 85% 100%,rgba(200,255,0,.12) 0%,transparent 60%),
+    radial-gradient(ellipse 60% 70% at 50% 50%,rgba(0,212,255,.07) 0%,transparent 70%);
+  transition:background .35s;
+}
+[data-theme=light] body{
+  background-image:
+    radial-gradient(ellipse 80% 55% at 15% 0%,rgba(200,255,0,.2) 0%,transparent 60%),
+    radial-gradient(ellipse 70% 60% at 85% 100%,rgba(180,124,255,.16) 0%,transparent 60%),
+    radial-gradient(ellipse 60% 70% at 50% 50%,rgba(0,212,255,.09) 0%,transparent 70%);
+}
+
+/* ═══ LIQUID GLASS UTILITY ═══════════════════════════════════ */
+.gl{background:var(--gb);backdrop-filter:var(--gblur);-webkit-backdrop-filter:var(--gblur);border:1px solid var(--gbd);box-shadow:var(--gsh);}
+.gl-card{background:var(--gb);backdrop-filter:var(--gblur);-webkit-backdrop-filter:var(--gblur);border:1px solid var(--gbd);box-shadow:var(--gsh);border-radius:var(--r);position:relative;overflow:hidden;}
+.gl-card::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,.1) 0%,transparent 50%,rgba(0,0,0,.04) 100%);pointer-events:none;border-radius:inherit;}
+
+/* ═══ SPRING ANIMATIONS ══════════════════════════════════════ */
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+@keyframes popIn{from{transform:scale(.58);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes springIn{0%{transform:scale(.5);opacity:0}60%{transform:scale(1.06)}100%{transform:scale(1);opacity:1}}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+@keyframes bounce{from{transform:translateY(0)}to{transform:translateY(-10px)}}
+@keyframes blink{0%,80%,100%{opacity:.22}40%{opacity:1}}
+@keyframes shimmer{0%{background-position:-200% 0}100%{background-position:200% 0}}
+@keyframes ripple{to{transform:scale(4);opacity:0}}
+
+/* ═══ INTERACTIVE BUTTON MORPHING ════════════════════════════ */
+.btn-liq{
+  position:relative;overflow:hidden;cursor:pointer;
+  transition:transform .45s var(--sp),box-shadow .3s var(--sp2),background .25s ease;
+  transform-origin:center;
+}
+.btn-liq::after{
+  content:'';position:absolute;inset:0;
+  background:radial-gradient(circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,.22),transparent 65%);
+  opacity:0;transition:opacity .3s;pointer-events:none;
+}
+.btn-liq:hover::after{opacity:1;}
+.btn-liq:hover{transform:translateY(-2px) scale(1.02);}
+.btn-liq:active{transform:scale(.94) translateY(1px);transition:transform .12s ease;}
+
+/* ═══ LOGIN ══════════════════════════════════════════════════ */
+#loginScreen{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;background:var(--bg);background-image:radial-gradient(ellipse 90% 70% at 50% 50%,rgba(200,255,0,.07),transparent);}
+.login-box{width:90%;max-width:420px;border-radius:var(--r3);padding:40px 34px;text-align:center;animation:springIn .55s var(--sp) both;max-height:92vh;overflow-y:auto;}
+.login-logo{font-family:'Bebas Neue',sans-serif;font-size:32px;letter-spacing:6px;background:linear-gradient(135deg,var(--ac),#90ff00);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:4px;}
+.login-sub{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--mu);letter-spacing:3px;margin-bottom:26px;}
+.login-field{margin-bottom:12px;text-align:left;}
+.login-lbl{font-size:10px;color:var(--mu);letter-spacing:1px;text-transform:uppercase;margin-bottom:5px;display:block;}
+.login-inp{width:100%;background:rgba(255,255,255,.06);border:1px solid var(--bd);border-radius:11px;padding:12px 14px;color:var(--tx);font-size:14px;outline:none;transition:border-color .25s,box-shadow .25s,background .25s;backdrop-filter:blur(12px);}
+[data-theme=light] .login-inp{background:rgba(255,255,255,.7);color:#0c0c14;}
+.login-inp:focus{border-color:var(--ac);box-shadow:0 0 0 3px rgba(200,255,0,.18);background:rgba(255,255,255,.1);}
+.login-row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.login-btn{width:100%;background:linear-gradient(135deg,var(--ac),#a8e800);color:#000;border:none;border-radius:12px;padding:13px;font-weight:700;font-size:15px;margin-top:6px;letter-spacing:.5px;}
+.login-btn:disabled{opacity:.6;cursor:wait;}
+.login-switch{margin-top:14px;font-size:13px;color:var(--mu);}
+.login-switch a{color:var(--ac);cursor:pointer;text-decoration:underline;}
+.login-err{color:#ff6b6b;font-size:12px;margin-top:7px;min-height:15px;}
+.login-div{border:none;border-top:1px solid var(--bd);margin:16px 0;}
+.av-row{display:flex;gap:8px;justify-content:center;margin-bottom:16px;flex-wrap:wrap;}
+.av-opt{width:40px;height:40px;border-radius:50%;border:2px solid var(--bd);background:rgba(255,255,255,.06);font-size:19px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .35s var(--sp);}
+.av-opt.sel{border-color:var(--ac);background:rgba(200,255,0,.14);transform:scale(1.12);}
+.fb-ok{font-size:10px;color:var(--ac);font-family:'JetBrains Mono',monospace;margin-top:12px;}
+
+/* ═══ ADMIN ══════════════════════════════════════════════════ */
+#adminScreen{display:none;position:fixed;inset:0;z-index:190;background:var(--bg);background-image:inherit;overflow-y:auto;}
+.admin-wrap{max-width:980px;margin:0 auto;padding:26px 18px 60px;}
+.admin-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px;padding-bottom:14px;border-bottom:1px solid var(--bd);}
+.admin-title{font-family:'Bebas Neue',sans-serif;font-size:24px;letter-spacing:4px;background:linear-gradient(135deg,var(--ac),#90ff00);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.admin-back{border-radius:10px;padding:8px 16px;color:var(--mu);cursor:pointer;border:1px solid var(--bd);font-size:13px;transition:all .3s var(--sp2);}
+.admin-back:hover{border-color:var(--ac);color:var(--ac);}
+.u-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(265px,1fr));gap:13px;}
+.u-card{border-radius:var(--r);padding:18px;transition:all .35s var(--sp);animation:fadeUp .3s ease;}
+.u-card:hover{transform:translateY(-3px);box-shadow:0 12px 40px rgba(0,0,0,.4);}
+.uc-top{display:flex;align-items:center;gap:11px;margin-bottom:12px;}
+.uc-av{width:44px;height:44px;border-radius:50%;font-size:22px;display:flex;align-items:center;justify-content:center;background:var(--sf);border:2px solid var(--bd2);}
+.uc-name{font-weight:600;font-size:14px;}
+.uc-email{font-size:10px;color:var(--mu);font-family:'JetBrains Mono',monospace;}
+.uc-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;}
+.uc-stat{background:rgba(255,255,255,.05);border-radius:9px;padding:8px;text-align:center;}
+.uc-sv{font-family:'Bebas Neue',sans-serif;font-size:18px;color:var(--ac);}
+.uc-sl{font-size:9px;color:var(--mu);letter-spacing:1px;}
+.uc-joined{font-size:10px;color:var(--mu);margin-top:8px;font-family:'JetBrains Mono',monospace;}
+.a-badge{background:var(--ac2);color:#fff;font-size:10px;padding:2px 7px;border-radius:4px;font-weight:700;margin-left:7px;}
+.vp-btn{width:100%;margin-top:10px;padding:8px;border-radius:9px;border:1px solid var(--bd);color:var(--mu);font-size:12px;cursor:pointer;transition:all .3s var(--sp2);}
+.vp-btn:hover{border-color:var(--ac3);color:var(--ac3);}
+
+/* ═══ MAIN APP ════════════════════════════════════════════════ */
+.app{position:relative;z-index:1;max-width:1140px;margin:0 auto;padding:16px 14px 110px;animation:fadeUp .4s ease;}
+.hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;padding-bottom:14px;border-bottom:1px solid var(--bd);flex-wrap:wrap;gap:10px;}
+.logo{font-family:'Bebas Neue',sans-serif;font-size:22px;letter-spacing:4px;background:linear-gradient(135deg,var(--ac),#a0ff00);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;line-height:1;}
+.logo small{color:var(--mu);font-size:9px;display:block;font-family:'JetBrains Mono',monospace;letter-spacing:2px;margin-top:2px;-webkit-text-fill-color:var(--mu);}
+.hdr-r{display:flex;flex-direction:column;align-items:flex-end;gap:6px;}
+.hdr-row{display:flex;align-items:center;gap:7px;flex-wrap:wrap;justify-content:flex-end;}
+.icon-btn{border-radius:10px;padding:6px 10px;cursor:pointer;font-size:14px;position:relative;border:1px solid var(--bd);}
+.icon-btn:hover{border-color:var(--ac);}
+.bell-dot{position:absolute;top:3px;right:3px;width:6px;height:6px;border-radius:50%;background:var(--ac2);display:none;}
+.bell-dot.on{display:block;animation:pulse 1.5s ease infinite;}
+.install-btn-hdr{background:linear-gradient(135deg,var(--ac),#a8e800);color:#000;border:none;border-radius:10px;padding:6px 14px;font-size:12px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:5px;}
+.install-btn-hdr:hover{background:linear-gradient(135deg,#d4ff1a,#c8ff00);}
+.user-pill{display:flex;align-items:center;gap:8px;border-radius:20px;padding:5px 12px 5px 7px;cursor:pointer;border:1px solid var(--bd);}
+.user-pill:hover{border-color:var(--ac);}
+.pill-av{width:24px;height:24px;border-radius:50%;background:var(--sf);font-size:14px;display:flex;align-items:center;justify-content:center;}
+.pill-nm{font-size:12px;font-weight:500;}
+.pill-out{font-size:10px;color:var(--mu);border-left:1px solid var(--bd);padding-left:7px;margin-left:3px;}
+.date-l{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--mu);}
+.xp-wrap{display:flex;align-items:center;gap:7px;}
+.xp-txt{font-size:10px;color:var(--ac);font-family:'JetBrains Mono',monospace;}
+.xp-bar{width:88px;height:5px;background:rgba(255,255,255,.1);border-radius:3px;overflow:hidden;}
+.xp-fill{height:100%;background:linear-gradient(90deg,var(--ac),#a0ff00);border-radius:3px;transition:width .7s var(--sp);}
+.lvl-badge{background:linear-gradient(135deg,var(--ac),#a8e800);color:#000;font-family:'Bebas Neue',sans-serif;font-size:12px;letter-spacing:2px;padding:3px 9px;border-radius:6px;animation:pulse 3s ease infinite;}
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-bottom:16px;}
+.stat-card{border-radius:var(--r);padding:13px;transition:all .4s var(--sp);animation:springIn .5s var(--sp) both;}
+.stat-card:hover{transform:translateY(-3px) scale(1.02);}
+.stat-num{font-family:'Bebas Neue',sans-serif;font-size:28px;line-height:1;}
+.g{color:var(--ac)}.o{color:var(--ac2)}.b{color:var(--ac3)}.p{color:var(--ac4)}
+.stat-lbl{font-size:9px;color:var(--mu);letter-spacing:1px;text-transform:uppercase;margin-top:3px;}
+
+/* ═══ NAV TABS ════════════════════════════════════════════════ */
+.nav{display:flex;gap:3px;margin-bottom:16px;border-radius:14px;padding:4px;overflow-x:auto;scrollbar-width:none;}
+.nav::-webkit-scrollbar{display:none;}
+.tab{flex:1;min-width:48px;padding:8px 4px;border:none;background:transparent;color:var(--mu);font-size:10px;font-weight:500;border-radius:11px;cursor:pointer;transition:all .4s var(--sp);white-space:nowrap;text-align:center;position:relative;}
+.tab.active{background:rgba(200,255,0,.14);color:var(--ac);transform:scale(1.03);}
+.tab.active::after{content:'';position:absolute;bottom:2px;left:50%;transform:translateX(-50%);width:16px;height:2px;background:var(--ac);border-radius:2px;}
+.tab:hover:not(.active){color:var(--tx);background:rgba(255,255,255,.05);}
+.ti{display:block;font-size:15px;margin-bottom:1px;}
+.panel{display:none;animation:fadeUp .3s ease;}
+.panel.active{display:block;}
+.sec-title{font-family:'Bebas Neue',sans-serif;font-size:17px;letter-spacing:3px;color:var(--mu);margin-bottom:12px;}
+.sec-title span{color:var(--tx);}
+
+/* ═══ STREAK CALENDAR ════════════════════════════════════════ */
+.streak-cal{border-radius:var(--r);padding:15px;margin-bottom:14px;}
+.cal-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+.cal-title{font-family:'Bebas Neue',sans-serif;font-size:14px;letter-spacing:2px;}
+.cal-nav{border-radius:8px;padding:4px 10px;color:var(--mu);cursor:pointer;border:1px solid var(--bd);font-size:12px;transition:all .3s var(--sp2);}
+.cal-nav:hover{border-color:var(--ac);color:var(--ac);}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;}
+.cal-dl{font-size:9px;color:var(--mu);text-align:center;padding:2px 0;font-family:'JetBrains Mono',monospace;}
+.cal-d{width:100%;aspect-ratio:1;border-radius:6px;background:rgba(255,255,255,.04);border:1px solid var(--bd);display:flex;align-items:center;justify-content:center;font-size:9px;font-family:'JetBrains Mono',monospace;color:var(--mu);transition:all .3s var(--sp);}
+.cal-d.hit{background:rgba(200,255,0,.18);border-color:var(--ac);color:var(--ac);transform:scale(1.05);}
+.cal-d.today{border:2px solid var(--ac2);color:var(--ac2);}
+.cal-d.empty{background:transparent;border-color:transparent;}
+
+/* ═══ HABITS ═════════════════════════════════════════════════ */
+.h-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:9px;margin-bottom:14px;}
+.hcard{border-radius:var(--r);padding:13px;cursor:pointer;transition:all .4s var(--sp);position:relative;overflow:hidden;user-select:none;}
+.hcard.done{border-color:rgba(200,255,0,.5)!important;box-shadow:0 0 20px rgba(200,255,0,.15)!important;}
+.hcard:hover{transform:translateY(-3px);}
+.hcard:active{transform:scale(.95);}
+.h-emoji{font-size:22px;margin-bottom:6px;}
+.h-name{font-size:13px;font-weight:500;margin-bottom:3px;}
+.h-streak{font-size:10px;color:var(--mu);font-family:'JetBrains Mono',monospace;}
+.fire{color:var(--ac2);}
+.h-chk{position:absolute;top:10px;right:10px;width:19px;height:19px;border-radius:50%;border:1.5px solid var(--mu2);display:flex;align-items:center;justify-content:center;font-size:10px;transition:all .4s var(--sp);}
+.hcard.done .h-chk{background:var(--ac);border-color:var(--ac);color:#000;transform:scale(1.15);}
+.h-rem{position:absolute;bottom:9px;right:9px;background:none;border:none;font-size:12px;cursor:pointer;opacity:.5;transition:opacity .2s;}
+.h-rem:hover{opacity:1;}
+.add-h-btn{border:1.5px dashed var(--mu2);border-radius:var(--r);padding:13px;cursor:pointer;color:var(--mu);font-size:13px;width:100%;transition:all .35s var(--sp2);text-align:left;}
+.add-h-btn:hover{border-color:var(--ac);color:var(--ac);background:rgba(200,255,0,.04);}
+.wdots{display:flex;gap:3px;margin-top:5px;}
+.dot{width:5px;height:5px;border-radius:50%;background:rgba(255,255,255,.15);transition:background .3s;}
+.dot.done{background:var(--ac);}
+
+/* ═══ TASKS ══════════════════════════════════════════════════ */
+.t-inp-row{display:flex;gap:7px;margin-bottom:12px;flex-wrap:wrap;}
+.t-inp{flex:1;background:var(--sf);border:1px solid var(--bd);border-radius:11px;padding:10px 13px;color:var(--tx);font-size:13px;outline:none;transition:border-color .25s,box-shadow .25s;backdrop-filter:blur(12px);}
+[data-theme=light] .t-inp{color:#0c0c14;}
+.t-inp:focus{border-color:var(--ac);box-shadow:0 0 0 3px rgba(200,255,0,.14);}
+.t-inp::placeholder{color:var(--mu);}
+.t-sel{background:var(--sf);border:1px solid var(--bd);border-radius:11px;padding:10px;color:var(--tx);font-size:12px;outline:none;cursor:pointer;backdrop-filter:blur(12px);}
+[data-theme=light] .t-sel{color:#0c0c14;}
+.add-btn{background:linear-gradient(135deg,var(--ac),#a8e800);color:#000;border:none;border-radius:11px;padding:10px 16px;font-weight:600;font-size:13px;white-space:nowrap;}
+.tasks-list{display:flex;flex-direction:column;gap:6px;}
+.task-item{border-radius:11px;padding:10px 13px;display:flex;align-items:center;gap:10px;transition:all .3s var(--sp2);animation:fadeUp .2s ease;}
+.task-item:hover{transform:translateX(3px);}
+.task-item.done-task{opacity:.38;}
+.task-item.done-task .tx{text-decoration:line-through;}
+.t-cb{width:18px;height:18px;border-radius:5px;border:1.5px solid var(--mu2);cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:10px;transition:all .4s var(--sp);}
+.task-item.done-task .t-cb{background:var(--ac);border-color:var(--ac);color:#000;transform:scale(1.1);}
+.tx{flex:1;font-size:13px;}
+.ttag{font-size:9px;letter-spacing:1px;padding:2px 7px;border-radius:5px;font-weight:700;text-transform:uppercase;}
+.tw{background:rgba(0,212,255,.12);color:var(--ac3);}
+.tp{background:rgba(180,124,255,.12);color:var(--ac4);}
+.th{background:rgba(200,255,0,.1);color:var(--ac);}
+.tu{background:rgba(255,107,53,.12);color:var(--ac2);}
+.t-rem{background:none;border:none;cursor:pointer;font-size:12px;opacity:.5;padding:0 2px;transition:opacity .2s;}
+.t-rem:hover{opacity:1;}
+.t-del{background:none;border:none;color:var(--mu2);cursor:pointer;font-size:13px;padding:0 2px;transition:color .2s;}
+.t-del:hover{color:#ff6b6b;}
+
+/* ═══ SCHEDULE ════════════════════════════════════════════════ */
+.sched-g{display:grid;grid-template-columns:56px 1fr;}
+.t-lbl{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--mu);padding:9px 9px 7px 0;display:flex;align-items:flex-start;}
+.slot{border-left:1px solid var(--bd);padding:3px 0 3px 13px;min-height:44px;display:flex;flex-direction:column;gap:3px;}
+.slot.cur{border-left:2.5px solid var(--ac);}
+.sev{border-radius:7px;padding:5px 9px;font-size:12px;font-weight:500;transition:all .3s var(--sp2);}
+.sev:hover{transform:translateX(3px);}
+.ew{background:rgba(0,212,255,.1);color:var(--ac3);border-left:3px solid var(--ac3);}
+.eh{background:rgba(200,255,0,.08);color:var(--ac);border-left:3px solid var(--ac);}
+.ep{background:rgba(180,124,255,.1);color:var(--ac4);border-left:3px solid var(--ac4);}
+.ef{background:rgba(255,107,53,.1);color:var(--ac2);border-left:3px solid var(--ac2);}
+.add-ev-row{display:flex;gap:7px;margin-top:12px;flex-wrap:wrap;}
+
+/* ═══ WORKOUT ════════════════════════════════════════════════ */
+.wk-tabs{display:flex;gap:5px;margin-bottom:12px;flex-wrap:wrap;}
+.day-tab{padding:7px 11px;border-radius:10px;border:1px solid var(--bd);background:rgba(255,255,255,.04);color:var(--mu);font-size:11px;cursor:pointer;transition:all .4s var(--sp);font-weight:500;text-align:center;}
+.day-tab.active{background:var(--ac);color:#000;border-color:var(--ac);font-weight:700;transform:scale(1.05);box-shadow:0 4px 16px rgba(200,255,0,.3);}
+.day-tab:hover:not(.active){border-color:var(--bd2);color:var(--tx);}
+.wk-hdr{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:10px;gap:8px;flex-wrap:wrap;}
+.split-title{font-family:'Bebas Neue',sans-serif;font-size:20px;letter-spacing:3px;}
+.split-prog{font-size:12px;color:var(--mu);margin-left:7px;}
+.ss-btn,.rem-wk{background:linear-gradient(135deg,var(--ac),#a8e800);color:#000;border:none;border-radius:10px;padding:8px 15px;font-weight:700;font-size:12px;}
+.rem-wk{background:linear-gradient(135deg,var(--ac3),#0090b4);color:#fff;margin-left:5px;}
+.sess-banner{border-radius:12px;padding:9px 13px;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;font-size:12px;font-family:'JetBrains Mono',monospace;color:var(--ac);}
+.sess-end{background:var(--ac2);color:#fff;border:none;border-radius:8px;padding:6px 12px;font-size:11px;font-weight:700;cursor:pointer;}
+.rest-bar{border-radius:12px;padding:9px 13px;margin-bottom:9px;display:flex;align-items:center;justify-content:space-between;font-size:12px;font-family:'JetBrains Mono',monospace;color:var(--ac3);}
+.skip-rest{background:transparent;border:1px solid var(--ac3);border-radius:7px;padding:4px 10px;font-size:11px;color:var(--ac3);cursor:pointer;}
+.de-row{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-bottom:10px;}
+.dli{background:var(--sf);border:1px solid var(--bd);border-radius:8px;padding:5px 9px;color:var(--tx);font-size:12px;outline:none;width:88px;}
+[data-theme=light] .dli{color:#0c0c14;}
+.dli:focus{border-color:var(--ac);}
+.dls{background:var(--ac);color:#000;border:none;border-radius:8px;padding:5px 10px;font-size:11px;font-weight:700;cursor:pointer;}
+.tog-r{background:transparent;border:1px solid var(--mu2);border-radius:8px;padding:5px 10px;color:var(--mu);font-size:11px;cursor:pointer;transition:all .3s;}
+.tog-r:hover{border-color:var(--ac2);color:var(--ac2);}
+.wk-split{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:9px;}
+.ex-card{border-radius:var(--r);padding:13px;transition:all .35s var(--sp);animation:fadeUp .25s ease;}
+.ex-card.done{box-shadow:0 0 18px rgba(200,255,0,.12);}
+.ex-card:hover{transform:translateY(-2px);}
+.ex-hdr{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:7px;}
+.ex-name{font-weight:600;font-size:13px;}
+.ex-mu{font-size:10px;color:var(--mu);letter-spacing:1px;text-transform:uppercase;margin-top:2px;}
+.ex-eb,.ex-db{background:none;border:none;cursor:pointer;font-size:13px;padding:2px;transition:transform .3s var(--sp);}
+.ex-eb:hover,.ex-db:hover{transform:scale(1.2);}
+.ex-metas{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px;}
+.ex-pill{background:rgba(255,255,255,.06);border:1px solid var(--bd);border-radius:5px;padding:2px 8px;font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--mu);}
+.ex-notes{font-size:10px;color:var(--mu);font-style:italic;margin-bottom:7px;}
+.ex-done-btn{margin-top:7px;width:100%;padding:7px;border-radius:8px;border:1px solid var(--bd);background:transparent;color:var(--mu);font-size:11px;cursor:pointer;transition:all .35s var(--sp);}
+.ex-done-btn:hover,.ex-done-btn.cmp{background:rgba(200,255,0,.1);border-color:var(--ac);color:var(--ac);}
+.add-ex-btn{margin-top:10px;width:100%;padding:10px;border:1.5px dashed var(--mu2);border-radius:var(--r);background:transparent;color:var(--mu);font-size:12px;cursor:pointer;transition:all .3s var(--sp2);}
+.add-ex-btn:hover{border-color:var(--ac);color:var(--ac);}
+.rest-day{text-align:center;padding:36px;color:var(--mu);font-family:'Bebas Neue',sans-serif;font-size:22px;letter-spacing:4px;}
+.rest-day small{display:block;font-family:'DM Sans',sans-serif;font-size:13px;margin-top:6px;letter-spacing:0;}
+
+/* ═══ STEPS ══════════════════════════════════════════════════ */
+.steps-widget{border-radius:var(--r3);padding:18px;margin-bottom:17px;}
+.steps-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:13px;flex-wrap:wrap;gap:7px;}
+.steps-title{font-family:'Bebas Neue',sans-serif;font-size:16px;letter-spacing:3px;}
+.sdn{display:flex;align-items:center;gap:7px;}
+.sdn-b{border-radius:7px;padding:3px 9px;color:var(--mu);cursor:pointer;border:1px solid var(--bd);font-size:12px;transition:all .3s;}
+.sdn-b:hover{border-color:var(--ac);color:var(--ac);}
+.sdn-l{font-family:'JetBrains Mono',monospace;font-size:10px;min-width:82px;text-align:center;}
+.steps-main{display:flex;align-items:center;gap:18px;flex-wrap:wrap;}
+.ring-wrap{position:relative;width:114px;height:114px;flex-shrink:0;}
+.ring-wrap svg{transform:rotate(-90deg);}
+.ring-c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;}
+.steps-cnt{font-family:'Bebas Neue',sans-serif;font-size:24px;color:var(--ac);line-height:1;transition:all .3s var(--sp);}
+.steps-u{font-size:9px;color:var(--mu);letter-spacing:1px;}
+.steps-info{flex:1;min-width:155px;}
+.sgoal-row{display:flex;align-items:center;gap:7px;margin-bottom:8px;}
+.sgoal-inp{background:var(--sf);border:1px solid var(--bd);border-radius:7px;padding:5px 9px;color:var(--tx);font-family:'JetBrains Mono',monospace;font-size:12px;width:78px;outline:none;}
+[data-theme=light] .sgoal-inp{color:#0c0c14;}
+.sctrl-row{display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap;}
+.sctrl{padding:8px 14px;border-radius:9px;border:none;font-weight:700;font-size:12px;cursor:pointer;transition:all .4s var(--sp);}
+.s-start{background:linear-gradient(135deg,var(--ac),#a8e800);color:#000;}
+.s-start:hover{transform:translateY(-2px);box-shadow:0 6px 18px rgba(200,255,0,.3);}
+.s-pause{background:var(--ac2);color:#fff;}
+.sman{display:flex;gap:5px;flex-wrap:wrap;}
+.sman input{background:var(--sf);border:1px solid var(--bd);border-radius:7px;padding:5px 8px;color:var(--tx);font-family:'JetBrains Mono',monospace;font-size:12px;width:72px;outline:none;}
+[data-theme=light] .sman input{color:#0c0c14;}
+.sman button{border-radius:7px;padding:5px 9px;color:var(--mu);font-size:11px;cursor:pointer;border:1px solid var(--bd);background:var(--sf);transition:all .3s;}
+.sman button:hover{border-color:var(--ac);color:var(--ac);}
+.steps-xt{display:flex;gap:9px;margin-top:9px;flex-wrap:wrap;}
+.sx{border-radius:10px;padding:8px 12px;flex:1;min-width:85px;text-align:center;}
+.sx-v{font-family:'Bebas Neue',sans-serif;font-size:18px;color:var(--ac3);}
+.sx-l{font-size:9px;color:var(--mu);letter-spacing:1px;text-transform:uppercase;}
+.sw-week{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-top:14px;}
+.sw-col{display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;transition:transform .3s var(--sp);}
+.sw-col:hover{transform:translateY(-3px);}
+.sw-bw{height:42px;width:100%;display:flex;align-items:flex-end;justify-content:center;}
+.sw-b{width:68%;border-radius:3px 3px 0 0;transition:height .5s var(--sp),background .3s;}
+.sw-l{font-size:8px;color:var(--mu);font-family:'JetBrains Mono',monospace;}
+.sw-v{font-size:8px;color:var(--mu);}
+.prof-btn-row{margin-top:11px;display:flex;gap:7px;flex-wrap:wrap;}
+.prof-btn{border-radius:9px;padding:7px 13px;color:var(--mu);font-size:12px;cursor:pointer;border:1px solid var(--bd);background:transparent;transition:all .3s;}
+.prof-btn:hover{border-color:var(--ac);color:var(--ac);}
+.perm-note{border-radius:9px;padding:8px 12px;font-size:11px;color:var(--ac3);margin-bottom:9px;border:1px solid rgba(0,212,255,.3);}
+
+/* ═══ ANALYTICS ══════════════════════════════════════════════ */
+.an-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(285px,1fr));gap:13px;}
+.ch-card{border-radius:var(--r);padding:15px;transition:all .3s var(--sp2);animation:fadeUp .3s ease;}
+.ch-card:hover{transform:translateY(-2px);}
+.ch-title{font-family:'Bebas Neue',sans-serif;font-size:13px;letter-spacing:2px;color:var(--mu);margin-bottom:10px;}
+.ch-title span{color:var(--tx);}
+.bar-chart{display:flex;align-items:flex-end;gap:4px;height:68px;}
+.bc{display:flex;flex-direction:column;align-items:center;gap:2px;flex:1;}
+.bar{border-radius:3px 3px 0 0;width:100%;transition:height .6s var(--sp);min-height:2px;}
+.bl{font-size:8px;color:var(--mu);font-family:'JetBrains Mono',monospace;}
+.bv{font-size:7px;color:var(--mu);}
+.hal-list{display:flex;flex-direction:column;gap:7px;}
+.hal-row{display:flex;align-items:center;gap:8px;}
+.hal-nm{font-size:11px;width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.hal-bg{flex:1;height:6px;background:rgba(255,255,255,.08);border-radius:3px;overflow:hidden;}
+.hal-fill{height:100%;background:linear-gradient(90deg,var(--ac),#90ff00);border-radius:3px;transition:width .7s var(--sp);}
+.hal-pct{font-size:10px;color:var(--mu);font-family:'JetBrains Mono',monospace;width:30px;text-align:right;}
+
+/* ═══ LEADERBOARD + FRIENDS ══════════════════════════════════ */
+.lb-tabs{display:flex;gap:6px;margin-bottom:14px;}
+.lb-tab{padding:7px 16px;border-radius:20px;border:1px solid var(--bd);background:transparent;color:var(--mu);font-size:12px;font-weight:500;cursor:pointer;transition:all .35s var(--sp);}
+.lb-tab.active{background:rgba(200,255,0,.14);border-color:var(--ac);color:var(--ac);}
+.lb-update{border-radius:8px;padding:6px 12px;font-size:11px;color:var(--ac);margin-bottom:9px;border:1px solid rgba(200,255,0,.3);display:none;animation:fadeUp .3s ease;}
+.lb-update.show{display:block;}
+.lb-list{display:flex;flex-direction:column;gap:7px;}
+.lb-row{border-radius:11px;padding:10px 13px;display:flex;align-items:center;gap:11px;transition:all .35s var(--sp);cursor:pointer;animation:fadeUp .25s ease;}
+.lb-row:hover{transform:translateX(4px) scale(1.01);}
+.lb-row.me{border-color:rgba(200,255,0,.4)!important;background:rgba(200,255,0,.05)!important;}
+.lb-rank{font-family:'Bebas Neue',sans-serif;font-size:17px;width:38px;text-align:center;flex-shrink:0;}
+.lb-av{font-size:21px;}
+.lb-name{flex:1;font-weight:500;font-size:13px;}
+.lb-right{text-align:right;}
+.lb-xp{font-family:'Bebas Neue',sans-serif;font-size:16px;color:var(--ac);}
+.lb-streak{font-size:11px;color:var(--ac2);}
+.share-row{display:flex;gap:7px;margin-top:12px;flex-wrap:wrap;}
+.share-btn{border-radius:9px;padding:8px 13px;font-size:12px;color:var(--mu);cursor:pointer;display:flex;align-items:center;gap:5px;border:1px solid var(--bd);background:transparent;transition:all .3s var(--sp2);}
+.share-btn:hover{border-color:var(--ac);color:var(--ac);}
+
+/* ═══ PROFILE VIEW MODAL ═════════════════════════════════════ */
+#pvModal .modal{max-width:360px;}
+.pv-hdr{display:flex;align-items:center;gap:14px;margin-bottom:16px;}
+.pv-av{font-size:48px;line-height:1;}
+.pv-nm{font-family:'Bebas Neue',sans-serif;font-size:22px;letter-spacing:2px;}
+.pv-meta{font-size:12px;color:var(--mu);font-family:'JetBrains Mono',monospace;margin-top:3px;}
+.pv-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:16px;}
+.pv-stat{border-radius:10px;padding:10px;text-align:center;background:rgba(255,255,255,.05);}
+.pv-sv{font-family:'Bebas Neue',sans-serif;font-size:20px;color:var(--ac);}
+.pv-sl{font-size:9px;color:var(--mu);letter-spacing:1px;text-transform:uppercase;margin-top:2px;}
+.friend-btn{width:100%;padding:10px;border-radius:11px;font-weight:700;font-size:13px;cursor:pointer;border:2px solid var(--ac);background:transparent;color:var(--ac);transition:all .4s var(--sp);}
+.friend-btn.frnd{background:rgba(200,255,0,.14);color:var(--ac);}
+.friend-btn:hover{background:var(--ac);color:#000;transform:scale(1.02);}
+
+/* ═══ CHAT ═══════════════════════════════════════════════════ */
+.chat-fab{position:fixed;bottom:74px;right:16px;z-index:300;background:linear-gradient(135deg,var(--ac),#a8e800);color:#000;border:none;border-radius:50%;width:52px;height:52px;font-size:22px;cursor:pointer;box-shadow:0 4px 20px rgba(200,255,0,.4);transition:all .45s var(--sp);display:flex;align-items:center;justify-content:center;}
+.chat-fab:hover{transform:scale(1.12) translateY(-2px);}
+.chat-fab.pulse{animation:pulse 2s ease infinite;}
+.chat-panel{position:fixed;bottom:134px;right:16px;width:355px;max-width:calc(100vw - 32px);height:520px;max-height:calc(100vh - 154px);border-radius:20px;z-index:299;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.6);transform:translateY(20px) scale(.93);opacity:0;pointer-events:none;transition:all .4s var(--sp);}
+.chat-panel.open{transform:translateY(0) scale(1);opacity:1;pointer-events:all;}
+.ch-hdr{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid var(--bd);flex-shrink:0;}
+.ch-hdr-l{display:flex;align-items:center;gap:9px;}
+.ch-av{width:32px;height:32px;border-radius:50%;background:rgba(200,255,0,.12);border:1.5px solid var(--ac);display:flex;align-items:center;justify-content:center;font-size:15px;}
+.ch-title{font-weight:600;font-size:13px;}
+.ch-sub{font-size:10px;color:var(--ac);display:flex;align-items:center;gap:4px;}
+.odot{width:6px;height:6px;border-radius:50%;background:var(--ac);animation:pulse 1.5s ease infinite;}
+.ch-hdr-btns{display:flex;align-items:center;gap:6px;}
+/* Language toggle */
+.lang-toggle{display:flex;border-radius:20px;overflow:hidden;border:1px solid var(--bd);background:rgba(255,255,255,.05);}
+.lang-btn{padding:3px 9px;font-size:10px;font-weight:600;cursor:pointer;border:none;background:transparent;color:var(--mu);transition:all .3s var(--sp);}
+.lang-btn.active{background:var(--ac);color:#000;border-radius:20px;}
+.ch-x{background:none;border:none;color:var(--mu);font-size:15px;cursor:pointer;padding:3px;transition:all .3s;}
+.ch-x:hover{color:var(--tx);transform:rotate(90deg);}
+/* Model/loading states */
+.ch-loading{padding:20px;text-align:center;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;}
+.ch-loading-txt{font-size:12px;color:var(--mu);font-family:'JetBrains Mono',monospace;}
+.ch-progress-bar{width:100%;height:6px;background:rgba(255,255,255,.1);border-radius:3px;overflow:hidden;}
+.ch-progress-fill{height:100%;background:linear-gradient(90deg,var(--ac),#90ff00);border-radius:3px;transition:width .3s ease;background-size:200% 100%;animation:shimmer 1.5s ease infinite;}
+.ch-model-select{display:flex;flex-direction:column;gap:8px;width:100%;}
+.ch-model-btn{border-radius:10px;padding:10px 12px;border:1.5px solid var(--bd);background:rgba(255,255,255,.05);cursor:pointer;text-align:left;transition:all .35s var(--sp);}
+.ch-model-btn:hover{border-color:var(--ac);transform:translateX(3px);}
+.ch-model-btn strong{display:block;font-size:12px;color:var(--tx);}
+.ch-model-btn small{font-size:10px;color:var(--mu);}
+.ch-nogpu{border-radius:12px;padding:14px;font-size:12px;line-height:1.6;background:rgba(255,107,53,.08);border:1px solid rgba(255,107,53,.3);color:var(--ac2);}
+/* Messages */
+.ch-msgs{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px;}
+.ch-msgs::-webkit-scrollbar{width:3px;}
+.ch-msgs::-webkit-scrollbar-thumb{background:var(--mu2);border-radius:2px;}
+.cmsg{display:flex;animation:fadeUp .22s ease;}
+.cmsg.user{justify-content:flex-end;}
+.cbubble{max-width:84%;padding:9px 12px;border-radius:13px;font-size:12px;line-height:1.55;}
+.cmsg.user .cbubble{background:linear-gradient(135deg,var(--ac),#a8e800);color:#000;border-radius:13px 13px 4px 13px;}
+.cmsg.assistant .cbubble{background:var(--sf);border:1px solid var(--bd);color:var(--tx);border-radius:13px 13px 13px 4px;}
+.typing{display:flex;gap:4px;align-items:center;padding:9px 12px;}
+.typing span{width:6px;height:6px;background:var(--mu);border-radius:50%;animation:blink 1.2s infinite;}
+.typing span:nth-child(2){animation-delay:.2s;}
+.typing span:nth-child(3){animation-delay:.4s;}
+.ch-sugs{display:flex;flex-wrap:wrap;gap:4px;padding:7px 12px;border-top:1px solid var(--bd);flex-shrink:0;}
+.ch-sug{background:rgba(255,255,255,.06);border:1px solid var(--bd);border-radius:20px;padding:4px 9px;font-size:10px;color:var(--mu);cursor:pointer;transition:all .3s var(--sp2);white-space:nowrap;}
+.ch-sug:hover{border-color:var(--ac);color:var(--ac);transform:scale(1.05);}
+.ch-inp-row{display:flex;gap:6px;padding:9px 12px;border-top:1px solid var(--bd);flex-shrink:0;}
+.ch-inp{flex:1;background:rgba(255,255,255,.06);border:1px solid var(--bd);border-radius:10px;padding:8px 10px;color:var(--tx);font-size:12px;outline:none;resize:none;max-height:62px;transition:border-color .25s;}
+[data-theme=light] .ch-inp{color:#0c0c14;background:rgba(0,0,0,.04);}
+.ch-inp:focus{border-color:var(--ac);}
+.ch-send{background:linear-gradient(135deg,var(--ac),#a8e800);color:#000;border:none;border-radius:10px;padding:8px 12px;cursor:pointer;font-size:14px;flex-shrink:0;}
+.import-box{background:rgba(200,255,0,.06);border:1px solid rgba(200,255,0,.25);border-radius:11px;padding:11px;max-width:84%;}
+.import-plan-btn{background:var(--ac);color:#000;border:none;border-radius:8px;padding:6px 13px;font-size:11px;font-weight:700;cursor:pointer;margin-top:6px;}
+
+/* ═══ MISC ════════════════════════════════════════════════════ */
+.av-banner{border-radius:11px;padding:9px 14px;margin-bottom:13px;display:flex;align-items:center;justify-content:space-between;font-size:12px;flex-wrap:wrap;gap:7px;border:1px solid var(--ac2);background:rgba(255,107,53,.1);}
+.av-banner span{color:var(--ac2);font-weight:600;}
+.exit-v{background:var(--ac2);color:#fff;border:none;border-radius:7px;padding:5px 11px;font-size:11px;font-weight:700;cursor:pointer;}
+.ro-notice{border-radius:9px;padding:8px 12px;font-size:11px;color:var(--ac2);margin-bottom:11px;text-align:center;background:rgba(255,107,53,.08);border:1px solid rgba(255,107,53,.2);}
+.reward-overlay{display:none;position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,.88);backdrop-filter:blur(12px);align-items:center;justify-content:center;flex-direction:column;text-align:center;}
+.reward-overlay.show{display:flex;}
+.reward-box{border-radius:22px;padding:32px 36px;max-width:330px;animation:springIn .5s var(--sp) both;box-shadow:0 0 60px rgba(200,255,0,.2);}
+.reward-emoji{font-size:52px;margin-bottom:11px;display:block;animation:bounce 1s ease infinite alternate;}
+.reward-title{font-family:'Bebas Neue',sans-serif;font-size:28px;letter-spacing:4px;color:var(--ac);}
+.reward-msg{color:var(--mu);margin-top:6px;font-size:13px;line-height:1.6;}
+.reward-xp{font-family:'Bebas Neue',sans-serif;font-size:19px;color:var(--ac2);margin-top:8px;}
+.reward-close{margin-top:14px;background:linear-gradient(135deg,var(--ac),#a8e800);color:#000;border:none;border-radius:11px;padding:10px 24px;font-weight:700;font-size:13px;cursor:pointer;}
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.72);backdrop-filter:blur(16px);z-index:500;align-items:center;justify-content:center;}
+.modal-overlay.show{display:flex;}
+.modal{border-radius:20px;padding:22px;width:90%;max-width:400px;animation:springIn .4s var(--sp) both;max-height:92vh;overflow-y:auto;}
+.modal h3{font-family:'Bebas Neue',sans-serif;font-size:18px;letter-spacing:3px;color:var(--ac);margin-bottom:12px;}
+.modal-row{display:flex;flex-direction:column;gap:4px;margin-bottom:10px;}
+.modal-lbl{font-size:10px;color:var(--mu);letter-spacing:1px;text-transform:uppercase;}
+.modal-inp{background:rgba(255,255,255,.06);border:1px solid var(--bd);border-radius:9px;padding:9px 12px;color:var(--tx);font-size:13px;outline:none;width:100%;transition:border-color .25s;}
+[data-theme=light] .modal-inp{color:#0c0c14;background:rgba(0,0,0,.04);}
+.modal-inp:focus{border-color:var(--ac);}
+.modal-row2{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.modal-btns{display:flex;gap:7px;margin-top:12px;}
+.modal-cancel{flex:1;background:transparent;border:1px solid var(--bd);border-radius:10px;padding:9px;color:var(--mu);cursor:pointer;font-size:13px;transition:all .3s;}
+.modal-cancel:hover{border-color:var(--bd2);}
+.modal-save{flex:2;background:linear-gradient(135deg,var(--ac),#a8e800);color:#000;border:none;border-radius:10px;padding:9px;font-weight:700;font-size:13px;cursor:pointer;}
+.install-banner{border-radius:12px;padding:10px 14px;margin-bottom:13px;display:none;align-items:center;justify-content:space-between;font-size:12px;border:1px solid rgba(200,255,0,.3);background:rgba(200,255,0,.07);}
+.install-banner.show{display:flex;}
+.install-btn{background:linear-gradient(135deg,var(--ac),#a8e800);color:#000;border:none;border-radius:8px;padding:6px 13px;font-size:11px;font-weight:700;cursor:pointer;}
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:999;}
+.bottom-nav{display:none;position:fixed;bottom:0;left:0;right:0;z-index:100;border-top:1px solid var(--bd);padding:8px 4px calc(8px + env(safe-area-inset-bottom));justify-content:space-around;}
+@media(max-width:640px){
+  .stats-row{grid-template-columns:repeat(2,1fr);}
+  .wk-split{grid-template-columns:1fr;}
+  .an-grid{grid-template-columns:1fr;}
+  .chat-panel{width:calc(100vw - 28px);right:14px;bottom:126px;}
+  .bottom-nav{display:flex;}
+  .app{padding-bottom:126px;}
+  .chat-fab{bottom:86px;right:14px;}
+  .nav{display:none;}
+}
+.bnav-btn{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:none;color:var(--mu);font-size:8px;cursor:pointer;padding:3px;transition:all .35s var(--sp);}
+.bnav-btn.active{color:var(--ac);transform:translateY(-2px);}
+.bnav-btn span:first-child{font-size:17px;}
+</style>
+</head>
+<body>
+<canvas id="confetti"></canvas>
+
+<!-- LOGIN -->
+<div id="loginScreen">
+  <div class="login-box gl-card">
+    <div class="login-logo">B² — HABIT TRACKER</div>
+    <div class="login-sub">// SMART HABITS. BETTER YOU.</div>
+    <div id="siForm">
+      <div class="login-field"><label class="login-lbl">Email</label><input class="login-inp" id="siE" type="email" placeholder="you@example.com" autocomplete="email"/></div>
+      <div class="login-field"><label class="login-lbl">Password</label><input class="login-inp" id="siP" type="password" placeholder="••••••••" onkeydown="if(event.key==='Enter')doSI()"/></div>
+      <button class="login-btn btn-liq" id="siBtn" onclick="doSI()">SIGN IN →</button>
+      <div class="login-err" id="siErr"></div>
+      <hr class="login-div"/><div class="login-switch">No account? <a onclick="showReg()">Create one</a></div>
+    </div>
+    <div id="regForm" style="display:none">
+      <div class="login-field"><label class="login-lbl">Name</label><input class="login-inp" id="rgN" placeholder="Your name"/></div>
+      <div class="login-field"><label class="login-lbl">Email</label><input class="login-inp" id="rgE" type="email" placeholder="you@example.com"/></div>
+      <div class="login-field"><label class="login-lbl">Password (min 6)</label><input class="login-inp" id="rgP" type="password" placeholder="••••••••"/></div>
+      <div class="login-row2">
+        <div class="login-field"><label class="login-lbl">Height cm</label><input class="login-inp" id="rgH" type="number" placeholder="170"/></div>
+        <div class="login-field"><label class="login-lbl">Weight kg</label><input class="login-inp" id="rgW" type="number" placeholder="70"/></div>
+      </div>
+      <div class="login-field"><label class="login-lbl">Avatar</label><div class="av-row" id="avRow"></div></div>
+      <button class="login-btn btn-liq" id="rgBtn" onclick="doReg()">CREATE ACCOUNT →</button>
+      <div class="login-err" id="rgErr"></div>
+      <hr class="login-div"/><div class="login-switch">Have an account? <a onclick="showSI()">Sign in</a></div>
+    </div>
+    <div class="fb-ok" id="fbOk"></div>
+  </div>
+</div>
+
+<!-- ADMIN -->
+<div id="adminScreen">
+  <div class="admin-wrap">
+    <div class="admin-hdr">
+      <div><div class="admin-title">ADMIN <span class="a-badge">ADMIN</span></div><div style="font-size:10px;color:var(--mu);font-family:'JetBrains Mono',monospace">balakumareshg07@gmail.com</div></div>
+      <button class="admin-back gl btn-liq" onclick="exitAdmin()">← Back</button>
+    </div>
+    <div class="u-cards" id="uCards"></div>
+  </div>
+</div>
+
+<!-- REWARD -->
+<div class="reward-overlay" id="rwOverlay">
+  <div class="reward-box gl-card">
+    <span class="reward-emoji" id="rEmoji">🔥</span>
+    <div class="reward-title" id="rTitle">DONE</div>
+    <div class="reward-msg" id="rMsg"></div>
+    <div class="reward-xp" id="rXp">+0 XP</div>
+    <button class="reward-close btn-liq" onclick="closeRw()">KEEP GOING →</button>
+  </div>
+</div>
+
+<!-- PROFILE VIEW MODAL (leaderboard click) -->
+<div class="modal-overlay" id="pvModal">
+  <div class="modal gl-card">
+    <div class="pv-hdr">
+      <div class="pv-av" id="pvAv">👤</div>
+      <div><div class="pv-nm" id="pvNm">Name</div><div class="pv-meta" id="pvMeta">LVL 1 · 0 XP</div></div>
+    </div>
+    <div class="pv-stats" id="pvStats"></div>
+    <button class="friend-btn btn-liq" id="pvFBtn" onclick="toggleFriend()">+ Add Friend</button>
+    <div class="modal-btns" style="margin-top:10px">
+      <button class="modal-cancel btn-liq" onclick="closePV()">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODALS -->
+<div class="modal-overlay" id="habitModal"><div class="modal gl-card"><h3>NEW HABIT</h3>
+  <div class="modal-row"><span class="modal-lbl">Name</span><input class="modal-inp" id="nHN" placeholder="e.g. Morning meditation"/></div>
+  <div class="modal-row"><span class="modal-lbl">Emoji</span><input class="modal-inp" id="nHE" placeholder="🧘" maxlength="2"/></div>
+  <div class="modal-btns"><button class="modal-cancel btn-liq" onclick="closeHM()">Cancel</button><button class="modal-save btn-liq" onclick="saveHabit()">ADD</button></div>
+</div></div>
+
+<div class="modal-overlay" id="exModal"><div class="modal gl-card"><h3 id="exMT">ADD EXERCISE</h3>
+  <div class="modal-row"><span class="modal-lbl">Name *</span><input class="modal-inp" id="exN" placeholder="e.g. Bench Press"/></div>
+  <div class="modal-row"><span class="modal-lbl">Muscle *</span><input class="modal-inp" id="exM" placeholder="e.g. Chest"/></div>
+  <div class="modal-row2">
+    <div class="modal-row"><span class="modal-lbl">Sets</span><input class="modal-inp" id="exS" placeholder="4×8"/></div>
+    <div class="modal-row"><span class="modal-lbl">Weight</span><input class="modal-inp" id="exW" placeholder="80kg"/></div>
+  </div>
+  <div class="modal-row"><span class="modal-lbl">Notes</span><input class="modal-inp" id="exNt" placeholder="Focus cue..."/></div>
+  <div class="modal-btns"><button class="modal-cancel btn-liq" onclick="closeEM()">Cancel</button><button class="modal-save btn-liq" onclick="saveEx()">SAVE</button></div>
+</div></div>
+
+<div class="modal-overlay" id="pfModal"><div class="modal gl-card"><h3>PROFILE</h3>
+  <div class="modal-row"><span class="modal-lbl">Height cm</span><input class="modal-inp" id="pfH" type="number" placeholder="170"/></div>
+  <div class="modal-row"><span class="modal-lbl">Weight kg</span><input class="modal-inp" id="pfW" type="number" placeholder="70"/></div>
+  <div style="font-size:11px;color:var(--mu);margin-top:3px">Used to estimate stride length &amp; calories.</div>
+  <div class="modal-btns"><button class="modal-cancel btn-liq" onclick="closePF()">Cancel</button><button class="modal-save btn-liq" onclick="savePF()">SAVE</button></div>
+</div></div>
+
+<div class="modal-overlay" id="remModal"><div class="modal gl-card"><h3 id="remT">SET REMINDER</h3>
+  <div style="font-size:12px;color:var(--mu);margin-bottom:11px" id="remSub"></div>
+  <div class="modal-row"><span class="modal-lbl">Type</span>
+    <div style="display:flex;gap:12px">
+      <label style="display:flex;align-items:center;gap:5px;font-size:12px"><input type="radio" name="rt" value="time" checked onchange="tRT()"/> At time</label>
+      <label style="display:flex;align-items:center;gap:5px;font-size:12px"><input type="radio" name="rt" value="timer" onchange="tRT()"/> Countdown</label>
+    </div>
+  </div>
+  <div class="modal-row" id="rtTR"><span class="modal-lbl">Time</span><input class="modal-inp" id="remTI" type="time"/></div>
+  <div class="modal-row" id="rtCR" style="display:none"><span class="modal-lbl">Minutes from now</span><input class="modal-inp" id="remMi" type="number" placeholder="30"/></div>
+  <div class="modal-row"><label style="display:flex;align-items:center;gap:5px;font-size:12px"><input type="checkbox" id="remRep"/> Repeat daily</label></div>
+  <div class="modal-btns"><button class="modal-cancel btn-liq" onclick="closeRM()">Cancel</button><button class="modal-save btn-liq" onclick="saveRem()">SET 🔔</button></div>
+</div></div>
+
+<!-- MAIN APP -->
+<div class="app" id="mainApp" style="display:none">
+  <div class="install-banner" id="instBanner">📱 Install B² Tracker as an app!<button class="install-btn btn-liq" id="instBtn">Install</button></div>
+  <div id="avBanner" class="av-banner" style="display:none">👁️ Viewing: <span id="avName"></span><button class="exit-v btn-liq" onclick="exitUV()">EXIT VIEW</button></div>
+  <div class="hdr">
+    <div><div class="logo">B² — HABIT TRACKER<small>// SMART HABITS. BETTER YOU.</small></div></div>
+    <div class="hdr-r">
+      <div class="date-l" id="dateLbl"></div>
+      <div class="hdr-row">
+        <button class="install-btn-hdr btn-liq" id="instBtnHdr" style="display:none" onclick="trigInstall()">⬇ Install App</button>
+        <button class="icon-btn gl btn-liq" onclick="enNotif()">🔔<span class="bell-dot" id="bDot"></span></button>
+        <button class="icon-btn gl btn-liq" onclick="togTheme()" id="thBtn">🌙</button>
+        <div class="xp-wrap">
+          <span class="xp-txt" id="xpTxt">0 XP</span>
+          <div class="xp-bar"><div class="xp-fill" id="xpFill" style="width:0%"></div></div>
+          <div class="lvl-badge" id="lvlBadge">LVL 1</div>
+        </div>
+        <div class="user-pill gl btn-liq" id="uPill">
+          <div class="pill-av" id="pillAv">👤</div>
+          <span class="pill-nm" id="pillNm">User</span>
+          <span class="pill-out" onclick="doLO(event)">Logout</span>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="stats-row">
+    <div class="stat-card gl-card"><div class="stat-num g" id="stH">0/0</div><div class="stat-lbl">Habits Done</div></div>
+    <div class="stat-card gl-card"><div class="stat-num o" id="stT">0/0</div><div class="stat-lbl">Tasks Done</div></div>
+    <div class="stat-card gl-card"><div class="stat-num b" id="stS">0</div><div class="stat-lbl">Day Streak 🔥</div></div>
+    <div class="stat-card gl-card"><div class="stat-num p" id="stX">0</div><div class="stat-lbl">Total XP</div></div>
+  </div>
+  <div class="nav gl" id="mainNav">
+    <button class="tab active" onclick="showP('habits',this,0)"><span class="ti">🎯</span>Habits</button>
+    <button class="tab" onclick="showP('tasks',this,1)"><span class="ti">✅</span>Tasks</button>
+    <button class="tab" onclick="showP('schedule',this,2)"><span class="ti">🕐</span>Schedule</button>
+    <button class="tab" onclick="showP('workout',this,3)"><span class="ti">💪</span>Workout</button>
+    <button class="tab" onclick="showP('steps',this,4)"><span class="ti">👟</span>Steps</button>
+    <button class="tab" onclick="showP('analytics',this,5)"><span class="ti">📊</span>Analytics</button>
+    <button class="tab" onclick="showP('leaderboard',this,6)"><span class="ti">🏆</span>Board</button>
+  </div>
+
+  <!-- HABITS -->
+  <div class="panel active" id="panel-habits">
+    <div class="sec-title">TODAY'S <span>HABITS</span></div>
+    <div id="roH"></div>
+    <div class="streak-cal gl-card"><div class="cal-hdr"><div class="cal-title" id="calT">STREAK CALENDAR</div><div style="display:flex;gap:5px"><button class="cal-nav gl btn-liq" onclick="calN(-1)">‹</button><button class="cal-nav gl btn-liq" onclick="calN(1)">›</button></div></div><div class="cal-grid" id="calGrid"></div></div>
+    <div class="h-grid" id="hGrid"></div>
+    <button class="add-h-btn btn-liq" id="addHBtn" onclick="openHM()">+ Add New Habit</button>
+  </div>
+
+  <!-- TASKS -->
+  <div class="panel" id="panel-tasks">
+    <div class="sec-title">TASK <span>COMMAND CENTER</span></div>
+    <div id="roT"></div>
+    <div class="t-inp-row" id="tInpRow">
+      <input class="t-inp" id="tInp" placeholder="New task..." onkeydown="if(event.key==='Enter')addTask()"/>
+      <select class="t-sel" id="tTag"><option value="work">Work</option><option value="personal">Personal</option><option value="health">Health</option><option value="urgent">Urgent</option></select>
+      <button class="add-btn btn-liq" onclick="addTask()">ADD</button>
+    </div>
+    <div class="tasks-list" id="tList"></div>
+  </div>
+
+  <!-- SCHEDULE -->
+  <div class="panel" id="panel-schedule">
+    <div class="sec-title">DAILY <span>SCHEDULE</span></div>
+    <div class="sched-g" id="schedG"></div>
+    <div class="add-ev-row" id="addEvRow">
+      <input class="t-inp" id="evTm" placeholder="09:00" style="width:82px;flex:none;"/>
+      <input class="t-inp" id="evNm" placeholder="Event name..."/>
+      <select class="t-sel" id="evTy"><option value="work">Work</option><option value="health">Health</option><option value="personal">Personal</option><option value="food">Food</option></select>
+      <button class="add-btn btn-liq" onclick="addEv()">ADD</button>
+    </div>
+  </div>
+
+  <!-- WORKOUT -->
+  <div class="panel" id="panel-workout">
+    <div class="sec-title">WORKOUT <span>SPLITS</span></div>
+    <div class="wk-tabs" id="dayTabs"></div>
+    <div id="wkContent"></div>
+  </div>
+
+  <!-- STEPS -->
+  <div class="panel" id="panel-steps">
+    <div class="sec-title">STEP <span>TRACKER</span></div>
+    <div id="permNote"></div>
+    <div class="steps-widget gl-card">
+      <div class="steps-top"><div class="steps-title">DAILY STEPS</div><div class="sdn"><button class="sdn-b btn-liq" onclick="chSD(-1)">‹</button><div class="sdn-l" id="sdLbl"></div><button class="sdn-b btn-liq" onclick="chSD(1)">›</button></div></div>
+      <div class="steps-main">
+        <div class="ring-wrap">
+          <svg width="114" height="114" viewBox="0 0 114 114"><circle cx="57" cy="57" r="48" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="10"/><circle id="ringF" cx="57" cy="57" r="48" fill="none" stroke="var(--ac)" stroke-width="10" stroke-linecap="round" stroke-dasharray="301.59" stroke-dashoffset="301.59" style="transition:stroke-dashoffset .6s var(--sp)"/></svg>
+          <div class="ring-c"><div class="steps-cnt" id="sCnt">0</div><div class="steps-u">STEPS</div></div>
+        </div>
+        <div class="steps-info">
+          <div class="sgoal-row"><input class="sgoal-inp" id="gInp" type="number" value="10000" onchange="updG()"/><span style="font-size:11px;color:var(--mu)">Goal/day</span></div>
+          <div class="sctrl-row"><button class="sctrl s-start btn-liq" id="stBtn" onclick="togStep()">▶ START</button></div>
+          <div class="sman"><input type="number" id="mS" placeholder="Add steps"/><button class="btn-liq" onclick="addMS()">+ Add</button><button class="btn-liq" onclick="rstS()">Reset</button></div>
+          <div style="font-size:10px;color:var(--mu);margin-top:6px" id="stLbl">Tap START to begin</div>
+        </div>
+      </div>
+      <div class="steps-xt">
+        <div class="sx gl"><div class="sx-v" id="sDist">0.0</div><div class="sx-l">km walked</div></div>
+        <div class="sx gl"><div class="sx-v" id="sCals">0</div><div class="sx-l">kcal burned</div></div>
+      </div>
+      <div class="sw-week" id="swWeek"></div>
+      <div class="prof-btn-row">
+        <button class="prof-btn gl btn-liq" onclick="openPF()">⚙️ Height/Weight</button>
+        <button class="prof-btn gl btn-liq" onclick="openRM('steps',null,'Daily Step Goal')">🔔 Step Reminder</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ANALYTICS -->
+  <div class="panel" id="panel-analytics">
+    <div class="sec-title">PROGRESS <span>ANALYTICS</span></div>
+    <div class="an-grid" id="anGrid"></div>
+  </div>
+
+  <!-- LEADERBOARD -->
+  <div class="panel" id="panel-leaderboard">
+    <div class="sec-title">GLOBAL <span>LEADERBOARD</span></div>
+    <div class="lb-tabs">
+      <button class="lb-tab gl btn-liq active" id="lbTabAll" onclick="swLB('all')">🌍 All Users</button>
+      <button class="lb-tab gl btn-liq" id="lbTabFr" onclick="swLB('friends')">👥 Friends</button>
+    </div>
+    <div class="lb-update" id="lbBanner">🔄 Leaderboard just updated!</div>
+    <div class="lb-list" id="lbList"></div>
+    <div class="sec-title" style="margin-top:18px">SHARE <span>PROGRESS</span></div>
+    <div class="share-row">
+      <button class="share-btn gl btn-liq" onclick="shareP('copy')">📋 Copy</button>
+      <button class="share-btn gl btn-liq" onclick="shareP('whatsapp')">💬 WhatsApp</button>
+      <button class="share-btn gl btn-liq" onclick="shareP('twitter')">🐦 Twitter</button>
+      <button class="share-btn gl btn-liq" onclick="shareP('native')">📤 Share</button>
+    </div>
+    <div id="shareCf" style="font-size:12px;color:var(--ac);margin-top:9px;min-height:15px;"></div>
+  </div>
+</div>
+
+<!-- BOTTOM NAV -->
+<div class="bottom-nav gl">
+  <button class="bnav-btn active" id="bn0" onclick="showP('habits',null,0)"><span>🎯</span>Habits</button>
+  <button class="bnav-btn" id="bn1" onclick="showP('tasks',null,1)"><span>✅</span>Tasks</button>
+  <button class="bnav-btn" id="bn2" onclick="showP('workout',null,3)"><span>💪</span>Workout</button>
+  <button class="bnav-btn" id="bn3" onclick="showP('steps',null,4)"><span>👟</span>Steps</button>
+  <button class="bnav-btn" id="bn4" onclick="showP('leaderboard',null,6)"><span>🏆</span>Board</button>
+</div>
+
+<!-- CHAT -->
+<button class="chat-fab pulse" id="chatFab" onclick="togChat()">🧠</button>
+<div class="chat-panel gl" id="chatPanel">
+  <div class="ch-hdr">
+    <div class="ch-hdr-l">
+      <div class="ch-av">🧠</div>
+      <div><div class="ch-title">B² Coach</div><div class="ch-sub"><span class="odot"></span><span id="chSubTxt">AI Loading…</span></div></div>
+    </div>
+    <div class="ch-hdr-btns">
+      <div class="lang-toggle">
+        <button class="lang-btn active" id="lEN" onclick="setLang('en')">🇬🇧 EN</button>
+        <button class="lang-btn" id="lTM" onclick="setLang('ta')">🇮🇳 TM</button>
+      </div>
+      <button class="ch-x" onclick="closeChat()">✕</button>
+    </div>
+  </div>
+  <div class="ch-msgs" id="chMsgs"></div>
+  <div class="ch-sugs" id="chSugs">
+    <button class="ch-sug" onclick="sendSug('Build me a 5-day PPL workout plan')">📋 PPL Plan</button>
+    <button class="ch-sug" onclick="sendSug('What should I eat to build muscle?')">🥩 Muscle diet</button>
+    <button class="ch-sug" onclick="sendSug('How to improve mind-muscle connection?')">🧠 Mind-muscle</button>
+    <button class="ch-sug" onclick="sendSug('Best supplements for gym?')">💊 Supplements</button>
+    <button class="ch-sug" onclick="sendSug('How many steps to lose fat?')">👟 Steps & fat</button>
+  </div>
+  <div class="ch-inp-row">
+    <textarea class="ch-inp" id="chInp" placeholder="Ask B² Coach…" rows="1" onkeydown="chKD(event)"></textarea>
+    <button class="ch-send btn-liq" id="chSendBtn" onclick="sendMsg()">➤</button>
+  </div>
+</div>
+
+<script type="module">
+// ══════════════════════════════════════════════════════════════
+// FIREBASE
+// ══════════════════════════════════════════════════════════════
+import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import{getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut,onAuthStateChanged,updateProfile}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import{getFirestore,doc,setDoc,getDoc,collection,getDocs,onSnapshot,serverTimestamp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import{getAnalytics,isSupported as aOk}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-analytics.js";
+
+const FC={apiKey:"AIzaSyDM56U5sML6_Ubx_os3PRsmEKl98RxCeXI",authDomain:"bk---habit-tracker.firebaseapp.com",projectId:"bk---habit-tracker",storageBucket:"bk---habit-tracker.firebasestorage.app",messagingSenderId:"257482827434",appId:"1:257482827434:web:12e2b6a721596eb39c52d3",measurementId:"G-P4DK4B0BZC"};
+const fbApp=initializeApp(FC);
+const auth=getAuth(fbApp);
+const db=getFirestore(fbApp);
+try{aOk().then(ok=>{if(ok)getAnalytics(fbApp);});}catch(e){}
+document.getElementById("fbOk").textContent="✅ Firebase connected";
+if("serviceWorker"in navigator)navigator.serviceWorker.register("./sw.js").catch(()=>{});
+
+// ══════════════════════════════════════════════════════════════
+// WEBLLM — runs fully in browser, no API key needed
+// ══════════════════════════════════════════════════════════════
+// WebGPU is required (Chrome 113+, Edge 113+, desktop)
+// Model is downloaded once (~800MB for 1B) and cached forever
+
+let mlcEngine=null,mlcStatus='idle',chatLang='en',pvUID=null;
+const MODELS=[
+  {id:'Llama-3.2-1B-Instruct-q4f32_1-MLC',label:'Llama 3.2 · 1B',desc:'Fast · ~800 MB download'},
+  {id:'Llama-3.2-3B-Instruct-q4f32_1-MLC',label:'Llama 3.2 · 3B',desc:'Better quality · ~2 GB download'},
+];
+
+async function initWebLLM(modelId){
+  if(!navigator.gpu){
+    mlcStatus='no-gpu';
+    updateChSub('No WebGPU ⚠️');
+    const box=document.getElementById("chMsgs");
+    box.innerHTML=`<div class="ch-nogpu">⚠️ <strong>WebGPU not supported.</strong><br><br>
+      To use the AI coach, open this app in:<br>
+      • Chrome 113+ on Windows/Mac/Android<br>
+      • Edge 113+ on Windows/Mac<br><br>
+      Safari and Firefox do not support WebGPU yet.</div>`;
+    return;
+  }
+  mlcStatus='loading';
+  updateChSub('Loading AI…');
+  const box=document.getElementById("chMsgs");
+  box.innerHTML=`<div class="ch-loading" id="chLoadingArea">
+    <div style="font-size:24px">🧠</div>
+    <div class="ch-loading-txt" id="chLoadTxt">Initialising AI engine…</div>
+    <div class="ch-progress-bar"><div class="ch-progress-fill" id="chProg" style="width:0%"></div></div>
+    <div style="font-size:10px;color:var(--mu);font-family:'JetBrains Mono',monospace" id="chProgDetail">Starting…</div>
+  </div>`;
+  try{
+    const {CreateMLCEngine}=await import("https://esm.run/@mlc-ai/web-llm");
+    mlcEngine=await CreateMLCEngine(modelId,{
+      initProgressCallback:({progress,text})=>{
+        const pct=Math.round((progress||0)*100);
+        const pe=document.getElementById("chProg");
+        const td=document.getElementById("chProgDetail");
+        const lt=document.getElementById("chLoadTxt");
+        if(pe)pe.style.width=pct+"%";
+        if(td)td.textContent=text||"";
+        if(lt)lt.textContent=pct<30?"Downloading AI model (first time only)…":pct<80?"Almost there…":"Finalizing…";
+      }
+    });
+    mlcStatus='ready';
+    updateChSub('AI Active');
+    box.innerHTML='';
+    initChatGreeting();
+  }catch(err){
+    mlcStatus='error';
+    updateChSub('Error ⚠️');
+    box.innerHTML=`<div class="ch-nogpu" style="border-color:rgba(255,107,53,.4);color:var(--ac2)">
+      ❌ Failed to load AI model.<br><br>
+      <strong>Common fixes:</strong><br>
+      • Refresh the page and try again<br>
+      • Make sure you're on Chrome/Edge desktop<br>
+      • Check that hardware acceleration is enabled<br><br>
+      Error: ${err.message}</div>`;
+  }
+}
+
+function updateChSub(txt){document.getElementById("chSubTxt").textContent=txt;}
+
+function showModelSelect(){
+  const box=document.getElementById("chMsgs");
+  box.innerHTML=`<div style="padding:14px">
+    <div style="font-size:13px;font-weight:600;margin-bottom:12px;color:var(--tx)">🧠 Choose AI Model</div>
+    <div style="font-size:11px;color:var(--mu);margin-bottom:12px;line-height:1.6">
+      Model downloads to your device once (~800MB–2GB), then works offline forever. No API key needed.
+    </div>
+    <div class="ch-model-select">
+      ${MODELS.map(m=>`<button class="ch-model-btn btn-liq gl" onclick="window._loadModel('${m.id}')">
+        <strong>${m.label}</strong><small>${m.desc}</small>
+      </button>`).join('')}
+    </div>
+  </div>`;
+}
+
+window._loadModel=(id)=>initWebLLM(id);
+
+async function sendWebLLM(msgs){
+  if(!mlcEngine||mlcStatus!=='ready')return null;
+  try{
+    const r=await mlcEngine.chat.completions.create({messages:msgs,max_tokens:1024,stream:false});
+    return r.choices[0].message.content;
+  }catch(e){return "Sorry, I hit an error: "+e.message;}
+}
+
+// ══════════════════════════════════════════════════════════════
+// CONSTANTS & STATE
+// ══════════════════════════════════════════════════════════════
+const ADMIN="balakumareshg07@gmail.com";
+const AVATARS=["🧑","👩","🧔","👨‍💻","👩‍💻","🦸","🧠","🏋️","🧘","🔥"];
+const DAYS=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+
+let CU=null,UD={},isRO=false,unsub=null,unsubLB=null;
+let selAv=AVATARS[0],activeDay="Mon";
+let chatHist=[],chatOpen=false;
+let restActive=false,restSecs=0,restInt=null;
+let sessActive=false,sessStart=null,sessLog=[],sessClk=null;
+let exDay=null,exIdx=null;
+let stepDate=toDS(),stepOn=false,motH=null,pdSmooth=0,pdLast=0,pdFirst=true,stWT=null;
+let calY=new Date().getFullYear(),calM=new Date().getMonth();
+let dp=null,rems=JSON.parse(localStorage.getItem("bk_rems")||"[]");
+let remCtx={kind:"",refId:null,label:""};
+let lbCache=[],lbMode='all';
+
+function toDS(){const d=new Date();return d.getFullYear()+"-"+S2(d.getMonth()+1)+"-"+S2(d.getDate());}
+function S2(n){return String(n).padStart(2,"0");}
+function dLbl(s){return new Date(s+"T12:00:00").toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"});}
+function getLvlFor(xp){return Math.floor((xp||0)/200)+1;}
+
+// ── DEFAULTS ──
+const dH=()=>[{id:1,name:"Morning Water",emoji:"💧",streak:0,done:false,history:[0,0,0,0,0,0,0]},{id:2,name:"Read 20 mins",emoji:"📖",streak:0,done:false,history:[0,0,0,0,0,0,0]},{id:3,name:"Meditate",emoji:"🧘",streak:0,done:false,history:[0,0,0,0,0,0,0]}];
+const dT=()=>[{id:1,text:"Welcome to B² Habit Tracker!",tag:"personal",done:false}];
+const dEv=()=>[{time:"06:00",name:"Wake up & hydrate",type:"health"},{time:"07:00",name:"Morning workout",type:"health"},{time:"09:00",name:"Deep work block",type:"work"},{time:"12:30",name:"Lunch break",type:"food"},{time:"21:00",name:"Wind down",type:"personal"}];
+const dSp=()=>({Mon:{label:"PUSH",exercises:[{name:"Bench Press",muscle:"Chest",sets:"4×8",weight:"80kg",notes:"Focus on chest squeeze"},{name:"Incline DB Press",muscle:"Upper Chest",sets:"3×12",weight:"30kg",notes:"Slow 3s negative"},{name:"Shoulder Press",muscle:"Shoulders",sets:"3×10",weight:"60kg",notes:"Full ROM"},{name:"Lateral Raises",muscle:"Side Delts",sets:"4×15",weight:"12kg",notes:"Lead with elbows"},{name:"Tricep Pushdown",muscle:"Triceps",sets:"3×12",weight:"Cable",notes:"Lock elbows"}]},Tue:{label:"PULL",exercises:[{name:"Deadlift",muscle:"Back/Hams",sets:"4×5",weight:"100kg",notes:"Brace core"},{name:"Pull-ups",muscle:"Lats",sets:"4×10",weight:"BW",notes:"Full hang"},{name:"Barbell Row",muscle:"Mid Back",sets:"3×10",weight:"70kg",notes:"Row to navel"},{name:"Face Pulls",muscle:"Rear Delts",sets:"3×15",weight:"Cable",notes:"External rotation"},{name:"Hammer Curls",muscle:"Biceps",sets:"3×12",weight:"18kg",notes:"Neutral grip"}]},Wed:{label:"LEGS",exercises:[{name:"Squat",muscle:"Quads/Glutes",sets:"4×8",weight:"90kg",notes:"Knees track toes"},{name:"Romanian Deadlift",muscle:"Hamstrings",sets:"3×10",weight:"70kg",notes:"Feel the stretch"},{name:"Leg Press",muscle:"Quads",sets:"3×15",weight:"140kg",notes:"Full depth"},{name:"Calf Raises",muscle:"Calves",sets:"4×20",weight:"BW",notes:"Pause at top"},{name:"Leg Curl",muscle:"Hamstrings",sets:"3×12",weight:"Machine",notes:"Curl heel to glute"}]},Thu:{label:"REST",exercises:[]},Fri:{label:"PUSH B",exercises:[{name:"OHP",muscle:"Shoulders",sets:"4×6",weight:"55kg",notes:"Bar over ears"},{name:"Dips",muscle:"Chest/Tris",sets:"3×12",weight:"BW",notes:"Slight forward lean"},{name:"Cable Fly",muscle:"Chest",sets:"3×15",weight:"Cable",notes:"Squeeze at midline"},{name:"Skullcrushers",muscle:"Triceps",sets:"3×12",weight:"25kg",notes:"Elbows fixed"}]},Sat:{label:"PULL B",exercises:[{name:"Weighted Pull-ups",muscle:"Lats",sets:"4×8",weight:"+10kg",notes:"Initiate with lats"},{name:"Seated Row",muscle:"Mid Back",sets:"3×12",weight:"Cable",notes:"Chest up"},{name:"Bicep Curls",muscle:"Biceps",sets:"4×10",weight:"16kg",notes:"Supinate at top"},{name:"Plank",muscle:"Core",sets:"3×60s",weight:"BW",notes:"Hollow body"},{name:"Ab Wheel",muscle:"Core",sets:"3×15",weight:"Roller",notes:"Don't sag"}]},Sun:{label:"REST",exercises:[]}});
+
+// ── AUDIO ──
+let AC=null;
+function gAC(){if(!AC)AC=new(window.AudioContext||window.webkitAudioContext)();return AC;}
+function beep(f=880,d=.15,t="sine",v=.4){try{const c=gAC(),o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.frequency.value=f;o.type=t;g.gain.setValueAtTime(v,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+d);o.start();o.stop(c.currentTime+d);}catch(e){}}
+function playOK(){[523,659,784,1047].forEach((f,i)=>setTimeout(()=>beep(f,.18,"sine",.3),i*100));}
+function playStart(){[300,400,500,700,900].forEach((f,i)=>setTimeout(()=>beep(f,.12,"sawtooth",.22),i*80));}
+function playRE(){[1047,784,1047].forEach((f,i)=>setTimeout(()=>beep(f,.2,"sine",.45),i*140));}
+function playSet(){beep(660,.1,"sine",.28);setTimeout(()=>beep(880,.14,"sine",.28),105);}
+function playEnd(){[400,500,600,800,1000,1200].forEach((f,i)=>setTimeout(()=>beep(f,.14,"sine",.38),i*85));}
+function playAlarm(){[880,0,880,0,880].forEach((f,i)=>setTimeout(()=>{if(f)beep(f,.28,"square",.3);},i*340));}
+function speak(t){if(!window.speechSynthesis)return;window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=1;u.pitch=1.1;u.volume=.9;window.speechSynthesis.speak(u);}
+
+// ══════════════════════════════════════════════════════════════
+// THEME
+// ══════════════════════════════════════════════════════════════
+window.togTheme=()=>{const c=document.documentElement.getAttribute("data-theme");const n=c==="light"?"dark":"light";if(n==="light")document.documentElement.setAttribute("data-theme","light");else document.documentElement.removeAttribute("data-theme");document.getElementById("thBtn").textContent=n==="light"?"☀️":"🌙";localStorage.setItem("bk_theme",n);};
+(()=>{const t=localStorage.getItem("bk_theme");if(t==="light"){document.documentElement.setAttribute("data-theme","light");document.getElementById("thBtn").textContent="☀️";}})();
+
+// Liquid glass mouse tracking
+document.addEventListener("mousemove",e=>{document.querySelectorAll(".btn-liq").forEach(b=>{const r=b.getBoundingClientRect();b.style.setProperty("--mx",((e.clientX-r.left)/r.width*100)+"%");b.style.setProperty("--my",((e.clientY-r.top)/r.height*100)+"%");});});
+
+// ══════════════════════════════════════════════════════════════
+// AUTH
+// ══════════════════════════════════════════════════════════════
+window.showSI=()=>{document.getElementById("siForm").style.display="";document.getElementById("regForm").style.display="none";};
+window.showReg=()=>{document.getElementById("siForm").style.display="none";document.getElementById("regForm").style.display="";document.getElementById("avRow").innerHTML=AVATARS.map((a,i)=>`<div class="av-opt${i===0?" sel":""}" onclick="pickAv('${a}',this)">${a}</div>`).join("");};
+window.pickAv=(a,el)=>{selAv=a;document.querySelectorAll(".av-opt").forEach(x=>x.classList.remove("sel"));el.classList.add("sel");};
+window.doSI=async()=>{
+  const e=document.getElementById("siE").value.trim(),p=document.getElementById("siP").value,err=document.getElementById("siErr"),btn=document.getElementById("siBtn");
+  if(!e||!p){err.textContent="Fill all fields.";return;}
+  btn.disabled=true;btn.textContent="Signing in…";
+  try{await signInWithEmailAndPassword(auth,e,p);err.textContent="";}
+  catch(ex){err.textContent=ex.code==="auth/invalid-credential"?"Wrong email or password.":ex.message;}
+  btn.disabled=false;btn.textContent="SIGN IN →";
+};
+window.doReg=async()=>{
+  const name=document.getElementById("rgN").value.trim(),email=document.getElementById("rgE").value.trim(),pass=document.getElementById("rgP").value;
+  const h=parseFloat(document.getElementById("rgH").value)||170,w=parseFloat(document.getElementById("rgW").value)||70;
+  const err=document.getElementById("rgErr"),btn=document.getElementById("rgBtn");
+  if(!name||!email||!pass){err.textContent="Fill all fields.";return;}if(pass.length<6){err.textContent="Password min 6 chars.";return;}
+  btn.disabled=true;btn.textContent="Creating…";
+  try{
+    const cr=await createUserWithEmailAndPassword(auth,email,pass);await updateProfile(cr.user,{displayName:name});
+    await setDoc(doc(db,"users",cr.user.uid),{uid:cr.user.uid,email,name,avatar:selAv,xp:0,streak:0,habits:dH(),tasks:dT(),events:dEv(),completedExercises:{},workoutSplits:dSp(),stepData:{},stepGoal:10000,streakDates:[],heightCm:h,weightKg:w,friends:[],joinedDate:new Date().toLocaleDateString(),lastSeen:serverTimestamp()});
+    err.textContent="";
+  }catch(ex){err.textContent=ex.message;}
+  btn.disabled=false;btn.textContent="CREATE ACCOUNT →";
+};
+window.doLO=async(e)=>{if(e)e.stopPropagation();stopStep();if(unsub){unsub();unsub=null;}if(unsubLB){unsubLB();unsubLB=null;}CU=null;UD={};isRO=false;chatHist=[];mlcEngine=null;mlcStatus='idle';await signOut(auth);};
+
+onAuthStateChanged(auth,async user=>{
+  if(user){
+    CU=user;const ref=doc(db,"users",user.uid);let snap=await getDoc(ref);
+    if(!snap.exists()){await setDoc(ref,{uid:user.uid,email:user.email,name:user.displayName||"User",avatar:selAv,xp:0,streak:0,habits:dH(),tasks:dT(),events:dEv(),completedExercises:{},workoutSplits:dSp(),stepData:{},stepGoal:10000,streakDates:[],heightCm:170,weightKg:70,friends:[],joinedDate:new Date().toLocaleDateString(),lastSeen:serverTimestamp()});snap=await getDoc(ref);}
+    UD=norm(snap.data());isRO=false;
+    document.getElementById("loginScreen").style.display="none";
+    document.getElementById("mainApp").style.display="";
+    const isAdmin=user.email===ADMIN;
+    document.getElementById("pillNm").textContent=(UD.name||"User")+(isAdmin?" ⚙️":"");
+    document.getElementById("pillAv").textContent=UD.avatar||"👤";
+    document.getElementById("uPill").onclick=isAdmin?openAdmin:null;
+    document.getElementById("chatFab").classList.add("pulse");
+    updDate();rAll();renderSteps();buildCal();chkMotion();startLB();rearmRems();
+    if(Notification&&Notification.permission!=="granted")document.getElementById("bDot").classList.add("on");
+    if(unsub)unsub();
+    unsub=onSnapshot(ref,s=>{if(s.exists()&&!isRO){UD=norm(s.data());rAll();renderSteps();buildCal();}});
+    // auto-show model select on first chat open
+  }else{
+    if(unsub){unsub();unsub=null;}if(unsubLB){unsubLB();unsubLB=null;}
+    CU=null;UD={};isRO=false;
+    document.getElementById("mainApp").style.display="none";
+    document.getElementById("loginScreen").style.display="flex";
+    document.getElementById("siE").value="";document.getElementById("siP").value="";document.getElementById("siErr").textContent="";
+  }
+});
+function norm(u){const d=JSON.parse(JSON.stringify(u||{}));if(!d.habits)d.habits=dH();if(!d.tasks)d.tasks=dT();if(!d.events)d.events=dEv();if(!d.completedExercises)d.completedExercises={};if(!d.workoutSplits)d.workoutSplits=dSp();if(!d.stepData)d.stepData={};if(!d.stepGoal)d.stepGoal=10000;if(!d.xp)d.xp=0;if(!d.streak)d.streak=0;if(!d.streakDates)d.streakDates=[];if(!d.heightCm)d.heightCm=170;if(!d.weightKg)d.weightKg=70;if(!d.friends)d.friends=[];return d;}
+let svT=null;
+function sv(){if(isRO||!CU)return;if(svT)clearTimeout(svT);svT=setTimeout(()=>setDoc(doc(db,"users",CU.uid),{...UD,lastSeen:serverTimestamp()},{merge:true}).catch(()=>{}),350);}
+
+// ── INSTALL BUTTON ──
+let instPr=null;
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();instPr=e;document.getElementById("instBanner").classList.add("show");document.getElementById("instBtnHdr").style.display="";});
+window.trigInstall=async()=>{if(!instPr)return;instPr.prompt();await instPr.userChoice;instPr=null;document.getElementById("instBanner").classList.remove("show");document.getElementById("instBtnHdr").style.display="none";};
+document.getElementById("instBtn").addEventListener("click",window.trigInstall);
+// iOS detection
+if(/iphone|ipad|ipod/i.test(navigator.userAgent)){document.getElementById("instBtnHdr").style.display="";document.getElementById("instBtnHdr").onclick=()=>alert("To install B² Tracker:\n1. Tap the Share button (⬆)\n2. Tap \"Add to Home Screen\"\n3. Tap Add ✓");}
+
+// ══════════════════════════════════════════════════════════════
+// PANEL + BOTTOM NAV
+// ══════════════════════════════════════════════════════════════
+window.showP=(id,btn,idx)=>{
+  document.querySelectorAll(".panel").forEach(p=>p.classList.remove("active"));
+  document.querySelectorAll(".tab").forEach(t=>t.classList.remove("active"));
+  document.querySelectorAll(".bnav-btn").forEach(b=>b.classList.remove("active"));
+  document.getElementById("panel-"+id).classList.add("active");
+  if(btn)btn.classList.add("active");
+  const bm=[0,1,2,2,3,5,4];const bi=document.getElementById("bn"+(bm[idx]??0));if(bi)bi.classList.add("active");
+  if(id==="workout")renderWK();if(id==="steps")renderSteps();if(id==="analytics")renderAN();if(id==="leaderboard")renderLB();
+};
+
+// ── XP / STATS ──
+function addXP(n){UD.xp=(UD.xp||0)+n;sv();updXP();}
+function getLvl(){return getLvlFor(UD.xp);}
+function updXP(){const xp=UD.xp||0,pct=((xp%200)/200)*100;document.getElementById("xpFill").style.width=pct+"%";document.getElementById("xpTxt").textContent=(xp%200)+"/200 XP";document.getElementById("lvlBadge").textContent="LVL "+getLvl();document.getElementById("stX").textContent=xp;}
+function updStats(){const h=UD.habits||[],t=UD.tasks||[];document.getElementById("stH").textContent=h.filter(x=>x.done).length+"/"+h.length;document.getElementById("stT").textContent=t.filter(x=>x.done).length+"/"+t.length;document.getElementById("stS").textContent=UD.streak||0;updXP();}
+function updDate(){document.getElementById("dateLbl").textContent=new Date().toLocaleDateString("en-US",{weekday:"long",year:"numeric",month:"long",day:"numeric"}).toUpperCase();}
+function rAll(){renderHabits();renderTasks();renderSched();updStats();}
+
+// ── CALENDAR ──
+function buildCal(){const g=document.getElementById("calGrid");g.innerHTML="";const td=new Date();document.getElementById("calT").textContent=new Date(calY,calM,1).toLocaleDateString("en-US",{month:"long",year:"numeric"}).toUpperCase();["Su","Mo","Tu","We","Th","Fr","Sa"].forEach(d=>{const el=document.createElement("div");el.className="cal-dl";el.textContent=d;g.appendChild(el);});const fd=new Date(calY,calM,1).getDay(),dim=new Date(calY,calM+1,0).getDate();for(let i=0;i<fd;i++){const el=document.createElement("div");el.className="cal-d empty";g.appendChild(el);}const sd=UD.streakDates||[];for(let d=1;d<=dim;d++){const ds=calY+"-"+S2(calM+1)+"-"+S2(d);const isTd=td.getFullYear()===calY&&td.getMonth()===calM&&td.getDate()===d;const has=sd.includes(ds);const el=document.createElement("div");el.className="cal-d"+(has?" hit":"")+(isTd?" today":"");el.textContent=d;g.appendChild(el);}}
+window.calN=(d)=>{calM+=d;if(calM<0){calM=11;calY--;}if(calM>11){calM=0;calY++;}buildCal();};
+function markStreak(){const t=toDS();if(!(UD.streakDates||[]).includes(t)){if(!UD.streakDates)UD.streakDates=[];UD.streakDates.push(t);sv();buildCal();}}
+
+// ── HABITS ──
+function renderHabits(){const g=document.getElementById("hGrid");g.innerHTML="";(UD.habits||[]).forEach(h=>{const c=document.createElement("div");c.className="hcard gl-card"+(h.done?" done":"");c.innerHTML=`<div class="h-emoji">${h.emoji}</div><div class="h-name">${h.name}</div><div class="h-streak"><span class="fire">🔥</span> ${h.streak} day streak</div><div class="wdots">${(h.history||[]).map(d=>`<div class="dot${d?" done":""}"></div>`).join("")}</div><div class="h-chk">${h.done?"✓":""}</div><button class="h-rem" onclick="event.stopPropagation();openRM('habit',${h.id},'${h.name.replace(/'/g,"")}')">🔔</button>`;if(!isRO)c.onclick=(e)=>{if(e.target.closest(".h-rem"))return;togHabit(h.id);};g.appendChild(c);});updStats();}
+function togHabit(id){if(isRO)return;const h=(UD.habits||[]).find(x=>x.id===id);if(!h)return;h.done=!h.done;if(h.done){h.streak++;h.history=[...(h.history||[]),1].slice(-7);addXP(30);playOK();speak(`${h.name} done!`);trig("HABIT LOCKED IN",`${h.emoji} ${h.name} — ${h.streak} day streak!`,30,h.emoji);if((UD.habits||[]).every(x=>x.done)){markStreak();setTimeout(()=>{speak("Perfect day!");trig("PERFECT DAY!","All habits done! Unstoppable.",200,"🏆");},700);}}else{h.streak=Math.max(0,h.streak-1);UD.xp=Math.max(0,(UD.xp||0)-30);}sv();renderHabits();}
+window.openHM=()=>{if(!isRO)document.getElementById("habitModal").classList.add("show");};
+window.closeHM=()=>document.getElementById("habitModal").classList.remove("show");
+window.saveHabit=()=>{const name=document.getElementById("nHN").value.trim(),emoji=document.getElementById("nHE").value.trim()||"⚡";if(!name)return;UD.habits=[...(UD.habits||[]),{id:Date.now(),name,emoji,streak:0,done:false,history:[0,0,0,0,0,0,0]}];sv();renderHabits();closeHM();document.getElementById("nHN").value="";document.getElementById("nHE").value="";};
+
+// ── TASKS ──
+function renderTasks(){const l=document.getElementById("tList");l.innerHTML="";(UD.tasks||[]).forEach(t=>{const el=document.createElement("div");el.className="task-item gl-card"+(t.done?" done-task":"");el.innerHTML=`<div class="t-cb" ${isRO?"":"onclick=\"togTask("+t.id+")\""}}>${t.done?"✓":""}</div><div class="tx">${t.text}</div><span class="ttag t${t.tag[0]}">${t.tag}</span><button class="t-rem" onclick="openRM('task',${t.id},'${t.text.replace(/'/g,"")}')">🔔</button>${isRO?"":"<button class=\"t-del\" onclick=\"delTask("+t.id+")\">✕</button>"}`;l.appendChild(el);});updStats();}
+window.togTask=(id)=>{if(isRO)return;const t=(UD.tasks||[]).find(x=>x.id===id);if(!t)return;t.done=!t.done;if(t.done){addXP(50);playOK();trig("TASK DONE",`"${t.text}"`,50,"✅");}else{UD.xp=Math.max(0,(UD.xp||0)-50);}sv();renderTasks();};
+window.addTask=()=>{if(isRO)return;const text=document.getElementById("tInp").value.trim(),tag=document.getElementById("tTag").value;if(!text)return;UD.tasks=[...(UD.tasks||[]),{id:Date.now(),text,tag,done:false}];document.getElementById("tInp").value="";sv();renderTasks();};
+window.delTask=(id)=>{if(isRO)return;UD.tasks=(UD.tasks||[]).filter(t=>t.id!==id);sv();renderTasks();};
+
+// ── SCHEDULE ──
+function renderSched(){const g=document.getElementById("schedG");g.innerHTML="";const curH=new Date().getHours();[...(UD.events||[])].sort((a,b)=>a.time.localeCompare(b.time)).forEach(ev=>{const hr=parseInt(ev.time);g.innerHTML+=`<div class="t-lbl">${ev.time}</div><div class="slot${hr===curH?" cur":""}"><div class="sev e${ev.type[0]}">${ev.name}</div></div>`;});}
+window.addEv=()=>{if(isRO)return;const time=document.getElementById("evTm").value.trim(),name=document.getElementById("evNm").value.trim(),type=document.getElementById("evTy").value;if(!time||!name)return;UD.events=[...(UD.events||[]),{time,name,type}];document.getElementById("evTm").value="";document.getElementById("evNm").value="";sv();renderSched();};
+
+// ── WORKOUT ──
+function gSp(){if(!UD.workoutSplits)UD.workoutSplits=dSp();return UD.workoutSplits;}
+function fmt(s){return S2(Math.floor(s/60))+":"+S2(s%60);}
+function renderWK(){
+  const sp=gSp();document.getElementById("dayTabs").innerHTML=DAYS.map(d=>`<button class="day-tab btn-liq${d===activeDay?" active":""}" onclick="swDay('${d}')">${d}<span style="font-size:8px;display:block;opacity:.7">${sp[d]?sp[d].label:""}</span></button>`).join("");
+  const split=sp[activeDay];let html="";
+  if(sessActive){const e=Math.floor((Date.now()-sessStart)/1000);html+=`<div class="sess-banner gl"><span>⏱️ <span id="sClk">${fmt(e)}</span></span><button class="sess-end btn-liq" onclick="endSess()">END SESSION</button></div>`;stClk();}
+  if(restActive)html+=`<div class="rest-bar gl">😮‍💨 REST <span id="rCD">${restSecs}s</span><button class="skip-rest btn-liq" onclick="skipRest()">Skip</button></div>`;
+  if(!isRO)html+=`<div class="de-row"><input class="dli" id="dli_${activeDay}" value="${split?split.label:""}"/><button class="dls btn-liq" onclick="saveDL('${activeDay}')">Save</button><button class="tog-r btn-liq" onclick="togR('${activeDay}')">${split&&split.label==="REST"?"Activate":"Set REST"}</button><button class="rem-wk btn-liq" onclick="openRM('workout','${activeDay}','${split?split.label:activeDay} workout')">🔔</button></div>`;
+  if(!split||split.label==="REST"||!split.exercises||!split.exercises.length){html+=`<div class="rest-day">REST DAY<small>Recovery is growth. Sleep hard.</small></div>${isRO?"":addExBtn(activeDay)}`;document.getElementById("wkContent").innerHTML=html;return;}
+  const ce=UD.completedExercises||{};const done=split.exercises.filter((_,i)=>ce[activeDay+"_"+i]).length;
+  html+=`<div class="wk-hdr"><div><div class="split-title">${split.label}<span class="split-prog">${done}/${split.exercises.length}</span></div>${!sessActive&&!isRO?`<button class="ss-btn btn-liq" onclick="startSess()">▶ Start Session</button>`:""}</div></div><div class="wk-split">`;
+  split.exercises.forEach((ex,i)=>{const key=activeDay+"_"+i,d=ce[key];html+=`<div class="ex-card gl-card${d?" done":""}"><div class="ex-hdr"><div><div class="ex-name">${ex.name}</div><div class="ex-mu">${ex.muscle}</div></div><div style="display:flex;gap:3px">${d?"<span>✅</span>":""}${isRO?"":` <button class="ex-eb btn-liq" onclick="openExM('${activeDay}',${i})">✏️</button><button class="ex-db btn-liq" onclick="delEx('${activeDay}',${i})">🗑</button>`}</div></div><div class="ex-metas"><span class="ex-pill">📋 ${ex.sets}</span><span class="ex-pill">🏋️ ${ex.weight}</span></div>${ex.notes?`<div class="ex-notes">💡 ${ex.notes}</div>`:""}${isRO?"":` <button class="ex-done-btn btn-liq${d?" cmp":""}" onclick="markEx('${key}',${i})">${d?"✓ DONE":sessActive?"▶ Log Set":"Mark Done"}</button>`}</div>`;});
+  html+=`</div>${isRO?"":addExBtn(activeDay)}`;document.getElementById("wkContent").innerHTML=html;
+}
+function addExBtn(d){return `<button class="add-ex-btn btn-liq" onclick="openExM('${d}')">+ Add Exercise</button>`;}
+window.swDay=(d)=>{activeDay=d;renderWK();};
+window.saveDL=(day)=>{const v=document.getElementById("dli_"+day)?.value.trim();if(!v)return;const s=JSON.parse(JSON.stringify(gSp()));if(!s[day])s[day]={label:v,exercises:[]};else s[day].label=v;UD.workoutSplits=s;sv();renderWK();};
+window.togR=(day)=>{const s=JSON.parse(JSON.stringify(gSp()));if(!s[day])s[day]={label:"REST",exercises:[]};s[day].label=s[day].label==="REST"?"ACTIVE":"REST";UD.workoutSplits=s;sv();renderWK();};
+window.openExM=(day,idx)=>{exDay=day;exIdx=idx!==undefined?idx:null;const s=gSp();const ex=(idx!==undefined&&s[day])?s[day].exercises[idx]:null;document.getElementById("exMT").textContent=ex?"EDIT EXERCISE":"ADD EXERCISE";document.getElementById("exN").value=ex?ex.name:"";document.getElementById("exM").value=ex?ex.muscle:"";document.getElementById("exS").value=ex?ex.sets:"";document.getElementById("exW").value=ex?ex.weight:"";document.getElementById("exNt").value=ex?ex.notes:"";document.getElementById("exModal").classList.add("show");};
+window.closeEM=()=>document.getElementById("exModal").classList.remove("show");
+window.saveEx=()=>{const n=document.getElementById("exN").value.trim(),m=document.getElementById("exM").value.trim();if(!n||!m)return;const s=JSON.parse(JSON.stringify(gSp()));const ne={name:n,muscle:m,sets:document.getElementById("exS").value.trim()||"3×10",weight:document.getElementById("exW").value.trim()||"BW",notes:document.getElementById("exNt").value.trim()};if(exIdx!==null&&exIdx!==undefined)s[exDay].exercises[exIdx]=ne;else{if(!s[exDay])s[exDay]={label:"ACTIVE",exercises:[]};s[exDay].exercises.push(ne);}UD.workoutSplits=s;sv();closeEM();renderWK();};
+window.delEx=(day,idx)=>{if(!confirm("Delete?"))return;const s=JSON.parse(JSON.stringify(gSp()));s[day].exercises.splice(idx,1);const ce={...(UD.completedExercises||{})};delete ce[day+"_"+idx];UD.workoutSplits=s;UD.completedExercises=ce;sv();renderWK();};
+window.markEx=(key,idx)=>{if(isRO)return;const ce={...(UD.completedExercises||{})};ce[key]=!ce[key];if(ce[key]){addXP(40);playSet();const ex=gSp()[activeDay]?.exercises[idx];if(sessActive&&ex)sessLog.push({name:ex.name});speak(`${ex?ex.name+" done.":""} Rest now.`);stRest(90);trig("SET CRUSHED",`${ex?ex.name:""} — logged!`,40,"💪");}else{UD.xp=Math.max(0,(UD.xp||0)-40);}UD.completedExercises=ce;sv();renderWK();};
+function stRest(s){if(restInt)clearInterval(restInt);restSecs=s;restActive=true;restInt=setInterval(()=>{restSecs--;const el=document.getElementById("rCD");if(el)el.textContent=restSecs+"s";if(restSecs===10)speak("10 seconds.");if(restSecs<=0){clearInterval(restInt);restActive=false;playRE();speak("Rest over. Go!");renderWK();}},1000);}
+window.skipRest=()=>{if(restInt)clearInterval(restInt);restActive=false;speak("Skipped!");renderWK();};
+window.startSess=()=>{sessActive=true;sessStart=Date.now();sessLog=[];playStart();speak("Session started!");renderWK();};
+window.endSess=()=>{sessActive=false;if(restInt){clearInterval(restInt);restActive=false;}if(sessClk){clearInterval(sessClk);sessClk=null;}const dur=Math.floor((Date.now()-sessStart)/1000);playEnd();speak(`Session complete! ${Math.floor(dur/60)} minutes!`);addXP(100);trig("SESSION COMPLETE!",`${fmt(dur)} — ${sessLog.length} sets logged. +100 XP`,100,"🏆");renderWK();};
+function stClk(){if(sessClk)return;sessClk=setInterval(()=>{if(!sessActive){clearInterval(sessClk);sessClk=null;return;}const el=document.getElementById("sClk");if(el)el.textContent=fmt(Math.floor((Date.now()-sessStart)/1000));},1000);}
+
+// ── STEPS ──
+function gSF(d){return((UD.stepData||{})[d])||0;}
+function setSF(d,n){if(!UD.stepData)UD.stepData={};UD.stepData[d]=n;if(stWT)clearTimeout(stWT);stWT=setTimeout(()=>sv(),1400);}
+function stride(){return(UD.heightCm||170)/100*0.414;}
+function kcalPer(){return(UD.weightKg||70)*0.00045;}
+function chkMotion(){const el=document.getElementById("permNote");if(typeof DeviceMotionEvent!=="undefined"&&typeof DeviceMotionEvent.requestPermission==="function")el.innerHTML='<div class="perm-note">📱 iOS: tap START and allow Motion access for step counting.</div>';else if(typeof DeviceMotionEvent==="undefined")el.innerHTML='<div class="perm-note">⚠️ No motion sensor. Use manual step entry below.</div>';else el.innerHTML="";}
+function pedH(e){const a=e.accelerationIncludingGravity||e.acceleration;if(!a||a.x===null)return;const mag=Math.sqrt((a.x||0)**2+(a.y||0)**2+(a.z||0)**2);if(pdFirst){pdSmooth=mag;pdFirst=false;return;}pdSmooth=0.2*mag+0.8*pdSmooth;const now=Date.now();if(mag-pdSmooth>1.15&&(now-pdLast)>280){pdLast=now;const td=toDS();const cur=gSF(td)+1;setSF(td,cur);if(stepDate===td)updRing(cur);if(cur===(UD.stepGoal||10000)){speak("Step goal reached!");playOK();}}}
+window.togStep=async()=>{
+  if(stepOn){stopStep();document.getElementById("stBtn").textContent="▶ START";document.getElementById("stBtn").className="sctrl s-start btn-liq";document.getElementById("stLbl").textContent="Tracking paused";speak("Paused.");return;}
+  if(typeof DeviceMotionEvent!=="undefined"&&typeof DeviceMotionEvent.requestPermission==="function"){try{const r=await DeviceMotionEvent.requestPermission();if(r!=="granted"){document.getElementById("stLbl").textContent="Permission denied — use manual entry";return;}}catch(e){document.getElementById("stLbl").textContent="Permission error";return;}}
+  if(typeof DeviceMotionEvent==="undefined"){document.getElementById("stLbl").textContent="No motion sensor — use manual entry";return;}
+  pdFirst=true;pdSmooth=0;pdLast=0;motH=pedH;window.addEventListener("devicemotion",motH);stepOn=true;
+  document.getElementById("stBtn").textContent="⏸ PAUSE";document.getElementById("stBtn").className="sctrl s-pause btn-liq";document.getElementById("stLbl").textContent="Tracking active — keep phone on you";speak("Step tracking started.");
+};
+function stopStep(){stepOn=false;if(motH){window.removeEventListener("devicemotion",motH);motH=null;}if(stWT){clearTimeout(stWT);stWT=null;sv();}}
+window.addMS=()=>{const n=parseInt(document.getElementById("mS").value)||0;if(n<=0)return;const cur=gSF(stepDate)+n;setSF(stepDate,cur);document.getElementById("mS").value="";updRing(cur);renderSW();if(cur>=(UD.stepGoal||10000)){speak("Step goal reached!");playOK();}};
+window.rstS=()=>{if(!confirm("Reset steps for this day?"))return;setSF(stepDate,0);updRing(0);renderSW();};
+window.updG=()=>{UD.stepGoal=parseInt(document.getElementById("gInp").value)||10000;sv();updRing(gSF(stepDate));};
+window.chSD=(d)=>{const c=new Date(stepDate+"T12:00:00");c.setDate(c.getDate()+d);stepDate=c.getFullYear()+"-"+S2(c.getMonth()+1)+"-"+S2(c.getDate());renderSteps();};
+function updRing(s){const goal=UD.stepGoal||10000,pct=Math.min(s/goal,1),circ=301.59;document.getElementById("ringF").style.strokeDashoffset=circ-(circ*pct);document.getElementById("ringF").style.stroke=pct>=1?"var(--ac2)":"var(--ac)";document.getElementById("sCnt").textContent=s.toLocaleString();document.getElementById("sDist").textContent=(s*stride()/1000).toFixed(2);document.getElementById("sCals").textContent=Math.round(s*kcalPer());}
+function renderSteps(){document.getElementById("sdLbl").textContent=dLbl(stepDate);document.getElementById("gInp").value=UD.stepGoal||10000;updRing(gSF(stepDate));renderSW();const isToday=stepDate===toDS();document.getElementById("stBtn").style.display=isToday?"":"none";if(!isToday){stopStep();document.getElementById("stLbl").textContent="Live tracking for today only";}else if(!stepOn)document.getElementById("stLbl").textContent="Tap START to begin";}
+function renderSW(){const wrap=document.getElementById("swWeek");wrap.innerHTML="";const goal=UD.stepGoal||10000;const dates=[];for(let i=6;i>=0;i--){const d=new Date(stepDate+"T12:00:00");d.setDate(d.getDate()-i);dates.push(d.getFullYear()+"-"+S2(d.getMonth()+1)+"-"+S2(d.getDate()));}const maxV=Math.max(goal,...dates.map(d=>gSF(d)),1);dates.forEach(d=>{const s=gSF(d),pct=Math.min(s/maxV,1),isV=d===stepDate;const dn=new Date(d+"T12:00:00").toLocaleDateString("en-US",{weekday:"short"}).slice(0,3);const col=document.createElement("div");col.className="sw-col";col.innerHTML=`<div class="sw-bw"><div class="sw-b" style="height:${Math.max(pct*100,2)}%;background:${isV?"var(--ac)":s>=goal?"var(--ac2)":"rgba(255,255,255,.15)"}"></div></div><div class="sw-l" style="color:${isV?"var(--ac)":"var(--mu)"}">${dn}</div><div class="sw-v">${s>=1000?(s/1000).toFixed(1)+"k":s}</div>`;col.onclick=()=>{stepDate=d;renderSteps();};wrap.appendChild(col);});}
+window.openPF=()=>{document.getElementById("pfH").value=UD.heightCm||170;document.getElementById("pfW").value=UD.weightKg||70;document.getElementById("pfModal").classList.add("show");};
+window.closePF=()=>document.getElementById("pfModal").classList.remove("show");
+window.savePF=()=>{UD.heightCm=parseFloat(document.getElementById("pfH").value)||170;UD.weightKg=parseFloat(document.getElementById("pfW").value)||70;sv();closePF();updRing(gSF(stepDate));};
+
+// ── ANALYTICS ──
+function renderAN(){const g=document.getElementById("anGrid");g.innerHTML="";[hbChart(),xpChart(),stChart(),wkChart(),tkChart(),srChart()].forEach(c=>g.appendChild(c));}
+function mkC(t){const c=document.createElement("div");c.className="ch-card gl-card";c.innerHTML=`<div class="ch-title">${t}</div>`;return c;}
+function hbChart(){const c=mkC('HABIT <span>COMPLETION</span>');const h=UD.habits||[];if(!h.length){c.innerHTML+='<div style="color:var(--mu);font-size:12px">No habits yet.</div>';return c;}const l=document.createElement("div");l.className="hal-list";h.forEach(h=>{const tot=Math.max((h.history||[]).length,1);const done=(h.history||[]).filter(x=>x).length+(h.done?1:0);const pct=Math.round(Math.min((done/tot)*100,100));l.innerHTML+=`<div class="hal-row"><div class="hal-nm">${h.emoji} ${h.name}</div><div class="hal-bg"><div class="hal-fill" style="width:${pct}%"></div></div><div class="hal-pct">${pct}%</div></div>`;});c.appendChild(l);return c;}
+function xpChart(){const c=mkC('XP <span>PROGRESS</span>');const xH=UD.xpHistory||Array(7).fill(0);const days=[];for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);days.push(d.toLocaleDateString("en-US",{weekday:"short"}).slice(0,3));}const mx=Math.max(...xH,1);let bars='<div class="bar-chart">';xH.forEach((v,i)=>{const h=Math.max((v/mx)*68,2);bars+=`<div class="bc"><div class="bar" style="height:${h}px;background:var(--ac4)"></div><div class="bl">${days[i]}</div></div>`;});bars+=`</div><div style="font-size:10px;color:var(--mu);margin-top:6px">Total: <span style="color:var(--ac)">${UD.xp||0} XP · LVL ${getLvl()}</span></div>`;c.innerHTML+=bars;return c;}
+function stChart(){const c=mkC('STEPS <span>LAST 7 DAYS</span>');const goal=UD.stepGoal||10000;const dates=[];for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);dates.push(d.getFullYear()+"-"+S2(d.getMonth()+1)+"-"+S2(d.getDate()));}const vals=dates.map(d=>gSF(d));const mx=Math.max(goal,...vals,1);const days=dates.map(d=>new Date(d+"T12:00:00").toLocaleDateString("en-US",{weekday:"short"}).slice(0,3));let bars='<div class="bar-chart">';vals.forEach((v,i)=>{const h=Math.max((v/mx)*68,2);bars+=`<div class="bc"><div class="bar" style="height:${h}px;background:${v>=goal?"var(--ac2)":"var(--ac3)"}"></div><div class="bl">${days[i]}</div><div class="bv">${v>=1000?(v/1000).toFixed(1)+"k":v}</div></div>`;});bars+=`</div><div style="font-size:10px;color:var(--mu);margin-top:6px">Goal: <span style="color:var(--ac)">${goal.toLocaleString()} steps</span></div>`;c.innerHTML+=bars;return c;}
+function wkChart(){const c=mkC('WORKOUT <span>COMPLETION</span>');const ce=UD.completedExercises||{};const sp=gSp();let bars='<div class="bar-chart">';DAYS.forEach(d=>{const tot=(sp[d]?.exercises||[]).length;const done=Object.keys(ce).filter(k=>k.startsWith(d+"_")&&ce[k]).length;const h=tot?Math.max((done/tot)*68,2):2;bars+=`<div class="bc"><div class="bar" style="height:${h}px;background:${tot===0?"rgba(255,255,255,.1)":done===tot?"var(--ac)":"var(--ac3)"}"></div><div class="bl">${d}</div><div class="bv">${done}/${tot}</div></div>`;});bars+='</div>';c.innerHTML+=bars;return c;}
+function tkChart(){const c=mkC('TASKS <span>BY CATEGORY</span>');const tasks=UD.tasks||[];const cats=["work","personal","health","urgent"];const cols={"work":"var(--ac3)","personal":"var(--ac4)","health":"var(--ac)","urgent":"var(--ac2)"};let bars='<div class="bar-chart">';const mx=Math.max(...cats.map(cat=>tasks.filter(t=>t.tag===cat).length),1);cats.forEach(cat=>{const all=tasks.filter(t=>t.tag===cat);const done=all.filter(t=>t.done).length;const h=Math.max((all.length/mx)*68,2);bars+=`<div class="bc"><div class="bar" style="height:${h}px;background:${cols[cat]}"></div><div class="bl">${cat.slice(0,4)}</div><div class="bv">${done}/${all.length}</div></div>`;});bars+='</div>';c.innerHTML+=bars;return c;}
+function srChart(){const c=mkC('STREAK <span>LAST 30 DAYS</span>');const sd=UD.streakDates||[];const td=new Date();let html='<div style="display:flex;flex-wrap:wrap;gap:3px;margin-top:4px">';for(let i=29;i>=0;i--){const d=new Date(td);d.setDate(d.getDate()-i);const ds=d.getFullYear()+"-"+S2(d.getMonth()+1)+"-"+S2(d.getDate());const has=sd.includes(ds);const isT=i===0;html+=`<div style="width:15px;height:15px;border-radius:3px;background:${has?"var(--ac)":isT?"rgba(200,255,0,.2)":"rgba(255,255,255,.06)"};border:1px solid ${isT?"var(--ac)":"rgba(255,255,255,.06)"}"></div>`;}html+='</div><div style="font-size:10px;color:var(--mu);margin-top:7px">🟩 = perfect habit day</div>';c.innerHTML+=html;return c;}
+
+// ══════════════════════════════════════════════════════════════
+// LEADERBOARD + FRIENDS (global, real-time, all users visible)
+// ══════════════════════════════════════════════════════════════
+function startLB(){if(unsubLB)unsubLB();unsubLB=onSnapshot(collection(db,"users"),snap=>{const list=[];snap.forEach(d=>list.push(d.data()));list.sort((a,b)=>(b.xp||0)-(a.xp||0));const changed=JSON.stringify(list.map(u=>u.email+u.xp+u.streak))!==JSON.stringify(lbCache.map(u=>u.email+u.xp+u.streak));lbCache=list;if(document.getElementById("panel-leaderboard").classList.contains("active")){renderLBLocal();if(changed&&lbCache.length){const b=document.getElementById("lbBanner");b.classList.add("show");setTimeout(()=>b.classList.remove("show"),2400);}}});}
+window.swLB=(mode)=>{lbMode=mode;document.getElementById("lbTabAll").classList.toggle("active",mode==="all");document.getElementById("lbTabFr").classList.toggle("active",mode==="friends");renderLBLocal();};
+function renderLBLocal(){
+  const lb=document.getElementById("lbList");
+  const friends=UD.friends||[];
+  let list=lbCache;
+  if(lbMode==="friends")list=list.filter(u=>friends.includes(u.uid)||u.uid===CU?.uid);
+  if(!list.length){lb.innerHTML=`<div style="color:var(--mu);padding:16px;font-size:13px">${lbMode==="friends"?"No friends added yet. Click any user in All Users to add them!":"No users yet."}</div>`;return;}
+  lb.innerHTML="";
+  list.forEach((u,i)=>{
+    const isMe=CU&&u.email===CU.email;
+    const rank=i+1;const rd=rank===1?"🥇 1st":rank===2?"🥈 2nd":rank===3?"🥉 3rd":"#"+rank;
+    const isFr=friends.includes(u.uid);
+    const div=document.createElement("div");div.className="lb-row gl-card"+(isMe?" me":"");
+    div.innerHTML=`<div class="lb-rank">${rd}</div><div class="lb-av">${u.avatar||"👤"}</div><div class="lb-name">${u.name||"User"}${isMe?" (You)":""}${isFr&&!isMe?' <span style="color:var(--ac);font-size:10px">👥</span>':""}</div><div class="lb-right"><div class="lb-xp">${u.xp||0} XP · LVL ${getLvlFor(u.xp)}</div><div class="lb-streak">🔥 ${u.streak||0} streak</div></div>`;
+    if(!isMe)div.onclick=()=>openPV(u);
+    lb.appendChild(div);
+  });
+}
+
+// ── PROFILE VIEW (click any leaderboard user) ──
+function openPV(u){
+  pvUID=u.uid;
+  document.getElementById("pvAv").textContent=u.avatar||"👤";
+  document.getElementById("pvNm").textContent=u.name||"User";
+  document.getElementById("pvMeta").textContent=`LVL ${getLvlFor(u.xp)} · ${u.xp||0} XP · 🔥 ${u.streak||0} streak`;
+  const h=u.habits||[],t=u.tasks||[];
+  document.getElementById("pvStats").innerHTML=`
+    <div class="pv-stat"><div class="pv-sv">${h.filter(x=>x.done).length}/${h.length}</div><div class="pv-sl">Habits</div></div>
+    <div class="pv-stat"><div class="pv-sv">${t.filter(x=>x.done).length}/${t.length}</div><div class="pv-sl">Tasks</div></div>
+    <div class="pv-stat"><div class="pv-sv">${((u.stepData||{})[toDS()]||0).toLocaleString()}</div><div class="pv-sl">Steps Today</div></div>`;
+  const isFr=(UD.friends||[]).includes(u.uid);
+  const btn=document.getElementById("pvFBtn");btn.textContent=isFr?"✓ Friends (Remove)":"+ Add Friend";btn.className=(isFr?"friend-btn frnd":"friend-btn")+" btn-liq";
+  document.getElementById("pvModal").classList.add("show");
+}
+window.closePV=()=>document.getElementById("pvModal").classList.remove("show");
+window.toggleFriend=async()=>{
+  if(!CU||!pvUID||isRO)return;
+  const friends=[...(UD.friends||[])];const idx=friends.indexOf(pvUID);
+  if(idx>=0)friends.splice(idx,1);else friends.push(pvUID);
+  UD.friends=friends;sv();
+  const u=lbCache.find(x=>x.uid===pvUID);if(u)openPV(u);
+  renderLBLocal();
+};
+window.renderLB=renderLBLocal;
+
+window.shareP=(type)=>{const xp=UD.xp||0;const streak=UD.streak||0;const hd=(UD.habits||[]).filter(h=>h.done).length;const ht=(UD.habits||[]).length;const steps=gSF(toDS());const text=`🔥 B² Habit Tracker Stats:\n✅ ${hd}/${ht} habits today\n⚡ ${xp} XP · LVL ${getLvl()}\n🔥 ${streak} day streak\n👟 ${steps.toLocaleString()} steps\n\nB²-HabbitTracker`;const cf=document.getElementById("shareCf");if(type==="copy"){navigator.clipboard?.writeText(text).then(()=>{cf.textContent="✅ Copied!";setTimeout(()=>cf.textContent="",3000);});}else if(type==="whatsapp"){window.open("https://wa.me/?text="+encodeURIComponent(text),"_blank");}else if(type==="twitter"){window.open("https://twitter.com/intent/tweet?text="+encodeURIComponent(text),"_blank");}else if(type==="native"){if(navigator.share)navigator.share({title:"B² Habit Tracker",text,url:window.location.href}).catch(()=>{});else{navigator.clipboard?.writeText(text);cf.textContent="✅ Copied!";setTimeout(()=>cf.textContent="",3000);}}};
+
+// ══════════════════════════════════════════════════════════════
+// AI CHAT — WebLLM (runs in browser, no API key)
+// Language toggle: English / Tamil
+// ══════════════════════════════════════════════════════════════
+window.setLang=(l)=>{chatLang=l;document.getElementById("lEN").classList.toggle("active",l==="en");document.getElementById("lTM").classList.toggle("active",l==="ta");};
+
+function getSystemPrompt(){
+  const base=`You are B² Coach — an elite personal trainer, sports scientist and certified nutritionist. You are built into the B² Habit Tracker app.
+
+Deep expertise:
+TRAINING: Progressive overload, periodisation, PPL/Upper-Lower/5-3-1/GZCLP, hypertrophy vs strength, injury prevention, RPE/RIR, volume landmarks (MEV/MAV/MRV), compound vs isolation.
+MIND-MUSCLE: Motor unit recruitment, time under tension, visualisation, CNS fatigue, focus cues for every lift.
+NUTRITION: Macros, calorie targets for cut/bulk/recomp, meal timing, pre/intra/post nutrition, supplements (creatine, caffeine, whey, omega-3, vitamin D), hydration, sleep, IIFYM, keto, IF.
+STEPS & CARDIO: NEAT, fat oxidation, step count vs fat loss, LISS vs HIIT.
+
+When asked to CREATE a workout plan respond ONLY with this JSON (nothing else before or after):
+\`\`\`json
+{"type":"workout_plan","splits":{"Mon":{"label":"PUSH","exercises":[{"name":"Bench Press","muscle":"Chest","sets":"4×8","weight":"80kg","notes":"Chest squeeze"}]},"Tue":{"label":"REST","exercises":[]}}}
+\`\`\`
+For all other questions: be direct, motivating, science-backed. Max 3 paragraphs.`;
+
+  if(chatLang==='ta')return base+`\n\nமிக முக்கியம்: நீ தமிழிலேயே பதிலளிக்க வேண்டும். All your responses must be written completely in Tamil script (தமிழ்). Use clear, modern Tamil. Technical fitness terms that have no Tamil equivalent can be kept in English but must be explained in Tamil.`;
+  return base;
+}
+
+window.togChat=()=>{chatOpen=!chatOpen;document.getElementById("chatPanel").classList.toggle("open",chatOpen);if(chatOpen&&mlcStatus==='idle'){showModelSelect();}};
+window.closeChat=()=>{chatOpen=false;document.getElementById("chatPanel").classList.remove("open");};
+function initChatGreeting(){const nm=UD.name||"";const msg=chatLang==='ta'?`வணக்கம் ${nm}! 👋 நான் B² Coach — உங்கள் AI ஃபிட்னஸ் & நியூட்ரிஷன் நிபுணர்.\n\n• 📋 Custom workout plan உருவாக்கலாம்\n• 🥩 Diet & macro strategy\n• 🧠 Mind-muscle connection tips\n• 💊 Supplement science\n• 👟 Steps & fat loss guidance\n\nகேளுங்கள்!`:`Hey ${nm}! 👋 I'm B² Coach — your AI fitness & nutrition expert.\n\nI run fully in your browser — no internet needed after loading!\n\nAsk me anything:\n• 📋 Build a custom workout plan\n• 🥩 Diet & macro strategy\n• 🧠 Mind-muscle connection\n• 💊 Supplement science\n• 👟 Steps & fat loss tips`;addMsg("assistant",msg);}
+window.sendMsg=async()=>{
+  const inp=document.getElementById("chInp");const text=inp.value.trim();if(!text)return;
+  inp.value="";addMsg("user",text);chatHist.push({role:"user",content:text});
+  if(mlcStatus!=='ready'){addMsg("assistant","⚠️ AI is not loaded yet. Please select a model first.");return;}
+  const typing=addTyping();const btn=document.getElementById("chSendBtn");btn.disabled=true;
+  const msgs=[{role:"system",content:getSystemPrompt()},...chatHist.slice(-18)];
+  const reply=await sendWebLLM(msgs);
+  typing.remove();btn.disabled=false;
+  if(!reply)return;
+  chatHist.push({role:"assistant",content:reply});addMsg("assistant",reply);
+  const jm=reply.match(/```json\n([\s\S]*?)```/);
+  if(jm){try{const p=JSON.parse(jm[1]);if(p.type==="workout_plan"&&p.splits)addImport(p.splits);}catch(e){}}
+};
+function addMsg(role,text){const box=document.getElementById("chMsgs");const div=document.createElement("div");div.className="cmsg "+role;let html=text.replace(/\*\*(.*?)\*\*/g,"<strong>$1</strong>").replace(/^• /gm,"<span style='color:var(--ac)'>▸</span> ").replace(/\n/g,"<br>");html=html.replace(/```json[\s\S]*?```/g,`<span style="color:var(--ac);font-size:10px">✅ Plan generated — import button below.</span>`);div.innerHTML=`<div class="cbubble">${html}</div>`;box.appendChild(div);box.scrollTop=box.scrollHeight;return div;}
+function addTyping(){const box=document.getElementById("chMsgs");const div=document.createElement("div");div.className="cmsg assistant";div.innerHTML=`<div class="cbubble typing"><span></span><span></span><span></span></div>`;box.appendChild(div);box.scrollTop=box.scrollHeight;return div;}
+function addImport(splits){const box=document.getElementById("chMsgs");const div=document.createElement("div");div.className="cmsg assistant";const safe=JSON.stringify(splits).replace(/"/g,"&quot;");div.innerHTML=`<div class="import-box"><div style="font-weight:600;margin-bottom:5px;font-size:12px">📋 Custom Plan Ready!</div><div style="font-size:10px;color:var(--mu);margin-bottom:6px">Days: ${Object.keys(splits).join(", ")}</div><button class="import-plan-btn btn-liq" onclick="importPlan(this,'${safe}')">⬇️ Import to My Splits</button></div>`;box.appendChild(div);box.scrollTop=box.scrollHeight;}
+window.importPlan=(btn,sJ)=>{if(isRO)return;try{const splits=JSON.parse(sJ.replace(/&quot;/g,'"'));const cur=JSON.parse(JSON.stringify(gSp()));Object.keys(splits).forEach(d=>cur[d]=splits[d]);UD.workoutSplits=cur;sv();btn.textContent="✅ Imported!";btn.disabled=true;addMsg("assistant","✅ Plan imported! Head to the Workout tab to see your new splits.");renderWK();}catch(e){}};
+window.sendSug=(t)=>{document.getElementById("chInp").value=t;sendMsg();};
+window.chKD=(e)=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();sendMsg();}};
+
+// ── REMINDERS ──
+window.enNotif=async()=>{if(!("Notification"in window)){alert("Notifications not supported in this browser.");return;}const p=await Notification.requestPermission();if(p==="granted"){document.getElementById("bDot").classList.remove("on");speak("Reminders enabled.");}};
+window.openRM=(kind,refId,label)=>{remCtx={kind,refId,label};document.getElementById("remT").textContent="REMIND: "+label.toUpperCase().slice(0,28);document.getElementById("remSub").textContent=`Set a reminder for: ${label}`;document.getElementById("remTI").value="";document.getElementById("remMi").value="";document.getElementById("remRep").checked=false;document.querySelector('input[name="rt"][value="time"]').checked=true;tRT();document.getElementById("remModal").classList.add("show");};
+window.closeRM=()=>document.getElementById("remModal").classList.remove("show");
+window.tRT=()=>{const t=document.querySelector('input[name="rt"]:checked').value;document.getElementById("rtTR").style.display=t==="time"?"":"none";document.getElementById("rtCR").style.display=t==="timer"?"":"none";};
+window.saveRem=()=>{
+  const type=document.querySelector('input[name="rt"]:checked').value,repeat=document.getElementById("remRep").checked;let delayMs;
+  if(type==="time"){const val=document.getElementById("remTI").value;if(!val){alert("Pick a time.");return;}const[hh,mm]=val.split(":").map(Number);const now=new Date();let tgt=new Date(now.getFullYear(),now.getMonth(),now.getDate(),hh,mm,0,0);if(tgt<=now)tgt.setDate(tgt.getDate()+1);delayMs=tgt.getTime()-now.getTime();}
+  else{const mins=parseInt(document.getElementById("remMi").value);if(!mins||mins<=0){alert("Enter minutes.");return;}delayMs=mins*60000;}
+  const rem={id:"r_"+Date.now(),kind:remCtx.kind,refId:remCtx.refId,label:remCtx.label,delayMs,repeat,createdAt:Date.now(),type};rems.push(rem);localStorage.setItem("bk_rems",JSON.stringify(rems));armRem(rem);closeRM();speak("Reminder set for "+remCtx.label);trig("REMINDER SET 🔔",`"${remCtx.label}"`,5,"⏰");
+};
+function armRem(r){if("serviceWorker"in navigator&&navigator.serviceWorker.controller){navigator.serviceWorker.controller.postMessage({type:"SCHEDULE_REMINDER",id:r.id,title:"🔔 "+r.label,body:"Time to: "+r.label,delay:r.delayMs,tag:r.id});}setTimeout(()=>{playAlarm();speak("Reminder: "+r.label);if(Notification&&Notification.permission==="granted"){try{new Notification("🔔 B² Reminder",{body:r.label,icon:"./icons/icon-192.png"});}catch(e){}}if(r.repeat){const nr={...r,id:"r_"+Date.now(),createdAt:Date.now()};rems.push(nr);localStorage.setItem("bk_rems",JSON.stringify(rems));armRem(nr);}},r.delayMs);}
+function rearmRems(){const now=Date.now();rems.forEach(r=>{const rem=r.delayMs-(now-r.createdAt);if(rem>0)armRem({...r,delayMs:rem});});}
+
+// ── ADMIN ──
+async function openAdmin(){if(!CU||CU.email!==ADMIN)return;const cards=document.getElementById("uCards");cards.innerHTML='<div style="color:var(--mu);padding:14px">Loading…</div>';const snap=await getDocs(collection(db,"users"));const list=[];snap.forEach(d=>list.push(d.data()));cards.innerHTML=list.length?list.map(u=>`<div class="u-card gl-card"><div class="uc-top"><div class="uc-av">${u.avatar||"👤"}</div><div><div class="uc-name">${u.name||"User"}${u.email===ADMIN?`<span class="a-badge">ADMIN</span>`:""}</div><div class="uc-email">${u.email}</div></div></div><div class="uc-stats"><div class="uc-stat"><div class="uc-sv">${u.xp||0}</div><div class="uc-sl">XP</div></div><div class="uc-stat"><div class="uc-sv">${(u.habits||[]).filter(h=>h.done).length}/${(u.habits||[]).length}</div><div class="uc-sl">Habits</div></div><div class="uc-stat"><div class="uc-sv">${(u.tasks||[]).filter(t=>t.done).length}/${(u.tasks||[]).length}</div><div class="uc-sl">Tasks</div></div></div><div class="uc-joined">📅 ${u.joinedDate||"N/A"} · 🔥 ${u.streak||0}</div>${u.email!==ADMIN?`<button class="vp-btn btn-liq" onclick="viewProf('${u.uid}')">👁️ View Profile</button>`:""}</div>`).join(""):"<div style='color:var(--mu);padding:14px'>No users yet.</div>";document.getElementById("adminScreen").style.display="";document.getElementById("mainApp").style.display="none";}
+window.exitAdmin=()=>{document.getElementById("adminScreen").style.display="none";document.getElementById("mainApp").style.display="";};
+window.viewProf=async(uid)=>{const snap=await getDoc(doc(db,"users",uid));if(!snap.exists())return;UD=norm(snap.data());isRO=true;document.getElementById("adminScreen").style.display="none";document.getElementById("mainApp").style.display="";document.getElementById("avBanner").style.display="flex";document.getElementById("avName").textContent=`${UD.avatar} ${UD.name} (${UD.email})`;showRO();rAll();renderSteps();buildCal();};
+window.exitUV=async()=>{isRO=false;document.getElementById("avBanner").style.display="none";hideRO();const snap=await getDoc(doc(db,"users",CU.uid));UD=norm(snap.data());rAll();renderSteps();buildCal();};
+function showRO(){const m='<div class="ro-notice">👁️ Admin View — Read Only</div>';document.getElementById("roH").innerHTML=m;document.getElementById("roT").innerHTML=m;document.getElementById("addHBtn").style.display="none";document.getElementById("tInpRow").style.display="none";document.getElementById("addEvRow").style.display="none";}
+function hideRO(){document.getElementById("roH").innerHTML="";document.getElementById("roT").innerHTML="";document.getElementById("addHBtn").style.display="";document.getElementById("tInpRow").style.display="";document.getElementById("addEvRow").style.display="";}
+
+// ── REWARD + CONFETTI ──
+function trig(title,msg,xpGain,emoji){document.getElementById("rEmoji").textContent=emoji||"🏆";document.getElementById("rTitle").textContent=title;document.getElementById("rMsg").textContent=msg;document.getElementById("rXp").textContent="+"+xpGain+" XP";document.getElementById("rwOverlay").classList.add("show");launchConf();}
+window.closeRw=()=>{document.getElementById("rwOverlay").classList.remove("show");stopConf();};
+let cfI=null;const cfC=["#c8ff00","#ff6b35","#00d4ff","#b47cff","#fff"];
+function launchConf(){const cv=document.getElementById("confetti"),ctx=cv.getContext("2d");cv.width=window.innerWidth;cv.height=window.innerHeight;const ps=Array.from({length:80},()=>({x:Math.random()*cv.width,y:Math.random()*cv.height-cv.height,r:Math.random()*5+3,d:Math.random()*.5+.3,color:cfC[Math.floor(Math.random()*cfC.length)],tilt:0,tA:0,tS:Math.random()*.1+.05,op:Math.random()*.6+.4}));function draw(){ctx.clearRect(0,0,cv.width,cv.height);ps.forEach(p=>{p.tA+=p.tS;p.y+=p.d*4;p.tilt=Math.sin(p.tA)*11;if(p.y>cv.height){p.y=-10;p.x=Math.random()*cv.width;}ctx.beginPath();ctx.lineWidth=p.r/2;ctx.strokeStyle=p.color;ctx.globalAlpha=p.op;ctx.moveTo(p.x+p.tilt,p.y);ctx.lineTo(p.x+p.tilt+p.r,p.y+p.r*2);ctx.stroke();});}if(cfI)clearInterval(cfI);cfI=setInterval(draw,16);}
+function stopConf(){if(cfI){clearInterval(cfI);cfI=null;}const cv=document.getElementById("confetti");if(cv)cv.getContext("2d").clearRect(0,0,cv.width,cv.height);}
+
+// ── INIT ──
+updDate();
+window.showReg();
+document.getElementById("regForm").style.display="none";
+document.getElementById("siForm").style.display="";
+</script>
+</body>
+</html>
